@@ -8,4 +8,5 @@ export type Report = {
   lon: number;
   service: Service;
   hour: string;
+  description?: string;
 };

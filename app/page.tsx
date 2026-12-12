@@ -1,7 +1,13 @@
+
 "use client";
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
+
+import ReportForm from "../components/ReportForm";
+import ReportCard from "../components/ReportCard";
+import ServiceFilters from "../components/ServiceFilters";
+
 import type { Report, Service } from "../types/report";
 
 const Map = dynamic(
@@ -12,7 +18,7 @@ const Map = dynamic(
   }
 );
 
-const reports: Report[] = [
+const initialReports: Report[] = [
   {
     id: "1",
     sector: "Prebo",
@@ -43,8 +49,20 @@ const reports: Report[] = [
 ];
 
 export default function Home() {
+  const [reports, setReports] =
+    useState<Report[]>(initialReports);
+
   const [filter, setFilter] =
     useState<Service | "todos">("todos");
+
+  const [location, setLocation] =
+    useState<{ lat: number; lon: number } | null>(null);
+
+  function addReport(report: Report) {
+    setReports((previous) => [report, ...previous]);
+    setLocation(null);
+    setFilter("todos");
+  }
 
   const filteredReports =
     filter === "todos"
@@ -58,39 +76,32 @@ export default function Home() {
       <header>
         <h1>Informa VE</h1>
         <p>Información ciudadana de Carabobo</p>
-        <small>Prototipo con reportes ficticios</small>
+        <small>
+          Prototipo: datos ficticios y reportes temporales.
+        </small>
       </header>
 
-      <nav className="filters">
-        <button onClick={() => setFilter("todos")}>
-          Todos
-        </button>
+      <ServiceFilters
+        filter={filter}
+        onChange={setFilter}
+      />
 
-        <button onClick={() => setFilter("luz")}>
-          Electricidad
-        </button>
+      <Map
+        reports={filteredReports}
+        location={location}
+        onLocationSelect={setLocation}
+      />
 
-        <button onClick={() => setFilter("agua")}>
-          Agua
-        </button>
-
-        <button onClick={() => setFilter("aseo")}>
-          Aseo
-        </button>
-      </nav>
-
-      <Map reports={filteredReports} />
+      <ReportForm
+        onSubmit={addReport}
+        location={location}
+      />
 
       <section>
-        <h2>Incidencias</h2>
+        <h2>Incidencias ({filteredReports.length})</h2>
 
         {filteredReports.map((report) => (
-          <article key={report.id}>
-            <h3>{report.sector}</h3>
-            <p>{report.municipality}</p>
-            <p>Servicio: {report.service}</p>
-            <p>Hora: {report.hour}</p>
-          </article>
+          <ReportCard key={report.id} report={report} />
         ))}
       </section>
     </main>
