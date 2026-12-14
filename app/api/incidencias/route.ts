@@ -1,0 +1,110 @@
+import { createHmac } from "node:crypto";
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const services = new Set(["luz", "agua", "aseo"]);
+const municipalities = new Set([
+  "Bejuma", "Carlos Arvelo", "Diego Ibarra", "Guacara", "Juan José Mora",
+  "Libertador", "Los Guayos", "Miranda", "Montalbán", "Naguanagua",
+  "Puerto Cabello", "San Diego", "San Joaquín", "Valencia",
+]);
+
+function error(message: string, status: number) {
+  return Response.json({ error: message }, { status });
+}
+
+export async function POST(request: Request) {
+  if (
+    request.headers.get("sec-fetch-site") === "cross-site" ||
+    request.headers.get("content-type")?.split(";")[0] !== "application/json"
+  ) {
+    return error("Solicitud no admitida.", 415);
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) return error("Falta el contenido.", 400);
+
+  let body: Record<string, unknown>;
+  try {
+    let size = 0;
+    const decoder = new TextDecoder();
+    let raw = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 4096) {
+        await reader.cancel();
+        return error("La solicitud es demasiado grande.", 413);
+      }
+      raw += decoder.decode(value, { stream: true });
+    }
+    const parsed: unknown = JSON.parse(raw + decoder.decode());
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return error("Solicitud inválida.", 400);
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return error("Solicitud inválida.", 400);
+  }
+
+  if (
+    typeof body.browserId !== "string" || !uuid.test(body.browserId) ||
+    typeof body.id !== "string" || !uuid.test(body.id)
+  ) {
+    return error("Identificador inválido.", 400);
+  }
+
+  const key = process.env.INFORMA_SUPABASE_SERVICE_KEY;
+  const secret = process.env.INFORMA_ACTOR_SECRET;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!key || !secret || secret.length < 32 || !url) {
+    return error("La participación aún no está habilitada.", 503);
+  }
+
+  const actor = createHmac("sha256", secret).update(body.browserId.toLowerCase()).digest("hex");
+  let operation: string;
+  let parameters: Record<string, unknown> = { p_actor: actor, p_report: body.id };
+
+  if (body.action === "confirm") {
+    operation = "confirm_restoration";
+  } else if (body.action === "report") {
+    const { sector, municipality, service, lat, lon, description } = body;
+    if (
+      typeof sector !== "string" || !sector.trim() || sector.trim().length > 100 ||
+      typeof municipality !== "string" || !municipalities.has(municipality) ||
+      typeof service !== "string" || !services.has(service) ||
+      typeof lat !== "number" || !Number.isFinite(lat) || lat < 9.75 || lat > 10.65 ||
+      typeof lon !== "number" || !Number.isFinite(lon) || lon < -68.55 || lon > -67.45 ||
+      typeof description !== "string" || description.trim().length > 500
+    ) {
+      return error("Revisa los datos y selecciona la zona afectada en Carabobo.", 400);
+    }
+    operation = "submit_incidence";
+    parameters = {
+      ...parameters,
+      p_service: service, p_municipality: municipality, p_sector: sector,
+      p_lat: lat, p_lon: lon, p_description: description,
+    };
+  } else {
+    return error("Acción inválida.", 400);
+  }
+
+  try {
+    const response = await fetch(new URL(`/rest/v1/rpc/${operation}`, url), {
+      method: "POST",
+      headers: { apikey: key, "Content-Type": "application/json" },
+      body: JSON.stringify(parameters),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.status === 429) return error("Alcanzaste el límite temporal de participación.", 429);
+    if (response.status === 404 && body.action === "confirm") {
+      const detail = await response.json();
+      if (detail.code === "PT404") return error("La incidencia ya no está disponible.", 404);
+    }
+    if (!response.ok) return error("No se pudo guardar tu participación. Intenta de nuevo.", 502);
+    return Response.json(await response.json());
+  } catch {
+    return error("No se pudo contactar con el servicio. Intenta de nuevo.", 502);
+  }
+}
