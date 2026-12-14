@@ -13,7 +13,7 @@ import VenezuelaClock from "../components/VenezuelaClock";
 import type { Report, Service } from "../types/report";
 
 const Map = dynamic(
-  () => import("../components/Map"),
+  () => import("../components/VectorMap"),
   {
     ssr: false,
     loading: () => <p>Cargando mapa...</p>,
@@ -35,6 +35,7 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
+  const [history, setHistory] = useState(false);
   const [filter, setFilter] =
     useState<Service | "todos">("todos");
 
@@ -53,15 +54,12 @@ export default function Home() {
   }
 
   const filteredReports =
-    filter === "todos"
-      ? reports
-      : reports.filter(
-          (report) => report.service === filter
-        );
+    reports.filter((report) => (filter === "todos" || report.service === filter) &&
+      (history ? report.status === "resuelto" : report.status !== "resuelto"));
 
   return (
-    <main>
-      <header>
+    <main className="beta-shell">
+      <header className="beta-header">
         <h1>Informa VE</h1>
         <p>Información ciudadana de Carabobo</p>
         <small>
@@ -74,6 +72,7 @@ export default function Home() {
         onChange={setFilter}
       />
 
+      <div className="beta-grid">
       <div className="map-panel">
         <Map
           reports={filteredReports}
@@ -84,12 +83,17 @@ export default function Home() {
       </div>
 
       <ReportForm location={location} onSubmit={addReport} />
+      </div>
       {loading && <p role="status">Cargando incidencias...</p>}
       {error && <p role="alert">No se pudieron cargar las incidencias. Recarga la página.</p>}
       {!loading && !error && reports.length === 0 && <p>No hay incidencias registradas.</p>}
 
       <section>
         <h2>Incidencias ({filteredReports.length})</h2>
+        <div className="filters" aria-label="Estado de las incidencias">
+          <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Abiertas</button>
+          <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Historial</button>
+        </div>
 
         {filteredReports.map((report) => (
           <ReportCard key={report.id} report={report} onUpdate={updateReport} />
