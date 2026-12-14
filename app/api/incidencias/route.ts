@@ -112,3 +112,24 @@ export async function POST(request: Request) {
     return error("No se pudo contactar con el servicio. Intenta de nuevo.", 502);
   }
 }
+
+export async function GET() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return error("La consulta aún no está habilitada.", 503);
+  try {
+    const endpoint = new URL("/rest/v1/reports", url);
+    endpoint.searchParams.set("select", "id,sector,municipality,service,lat,lon,description,created_at,status,closed_at,confirmation_count");
+    endpoint.searchParams.set("order", "created_at.desc,id.desc");
+    endpoint.searchParams.set("limit", "500");
+    const upstream = await fetch(endpoint, {
+      headers: { apikey: key },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!upstream.ok) return error("No se pudieron consultar las incidencias.", 502);
+    return Response.json(await upstream.json(), { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return error("No se pudieron consultar las incidencias.", 502);
+  }
+}
