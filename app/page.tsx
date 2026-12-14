@@ -2,9 +2,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchReports } from "../lib/supabase";
 
-import ReportForm from "../components/ReportForm";
 import ReportCard from "../components/ReportCard";
 import ServiceFilters from "../components/ServiceFilters";
 
@@ -18,39 +18,20 @@ const Map = dynamic(
   }
 );
 
-const initialReports: Report[] = [
-  {
-    id: "1",
-    sector: "Prebo",
-    municipality: "Valencia",
-    lat: 10.214,
-    lon: -68.018,
-    service: "luz",
-    hour: "08:20",
-  },
-  {
-    id: "2",
-    sector: "Mañongo",
-    municipality: "Naguanagua",
-    lat: 10.252,
-    lon: -68.008,
-    service: "agua",
-    hour: "09:45",
-  },
-  {
-    id: "3",
-    sector: "La Esmeralda",
-    municipality: "San Diego",
-    lat: 10.238,
-    lon: -67.968,
-    service: "aseo",
-    hour: "11:10",
-  },
-];
 
 export default function Home() {
   const [reports, setReports] =
-    useState<Report[]>(initialReports);
+    useState<Report[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchReports(controller.signal)
+      .then((rows) => { if (!controller.signal.aborted) setReports(rows); })
+      .catch(() => { if (!controller.signal.aborted) setError(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
 
   const [filter, setFilter] =
     useState<Service | "todos">("todos");
@@ -58,11 +39,6 @@ export default function Home() {
   const [location, setLocation] =
     useState<{ lat: number; lon: number } | null>(null);
 
-  function addReport(report: Report) {
-    setReports((previous) => [report, ...previous]);
-    setLocation(null);
-    setFilter("todos");
-  }
 
   const filteredReports =
     filter === "todos"
@@ -77,7 +53,7 @@ export default function Home() {
         <h1>Informa VE</h1>
         <p>Información ciudadana de Carabobo</p>
         <small>
-          Prototipo: datos ficticios y reportes temporales.
+          Beta de lectura: los reportes proceden de Supabase.
         </small>
       </header>
 
@@ -92,10 +68,10 @@ export default function Home() {
         onLocationSelect={setLocation}
       />
 
-      <ReportForm
-        onSubmit={addReport}
-        location={location}
-      />
+      <p>La publicación de reportes está temporalmente desactivada.</p>
+      {loading && <p role="status">Cargando incidencias...</p>}
+      {error && <p role="alert">No se pudieron cargar las incidencias. Recarga la página.</p>}
+      {!loading && !error && reports.length === 0 && <p>No hay incidencias registradas.</p>}
 
       <section>
         <h2>Incidencias ({filteredReports.length})</h2>
