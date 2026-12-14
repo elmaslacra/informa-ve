@@ -7,6 +7,7 @@ import { fetchReports } from "../lib/supabase";
 
 import ReportCard from "../components/ReportCard";
 import ServiceFilters from "../components/ServiceFilters";
+import VenezuelaClock from "../components/VenezuelaClock";
 
 import type { Report, Service } from "../types/report";
 
@@ -62,11 +63,14 @@ export default function Home() {
         onChange={setFilter}
       />
 
-      <Map
-        reports={filteredReports}
-        location={location}
-        onLocationSelect={setLocation}
-      />
+      <div className="map-panel">
+        <Map
+          reports={filteredReports}
+          location={location}
+          onLocationSelect={setLocation}
+        />
+        <VenezuelaClock />
+      </div>
 
       <p>La publicación de reportes está temporalmente desactivada.</p>
       {loading && <p role="status">Cargando incidencias...</p>}
