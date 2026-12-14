@@ -106,3 +106,35 @@ article {
   background: #2563eb;
   color: white;
 }
+
+.map-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+.venezuela-clock {
+  position: absolute;
+  z-index: 1000;
+  top: 10px;
+  right: 10px;
+  max-width: calc(100% - 65px);
+  pointer-events: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #172033;
+  box-shadow: 0 2px 12px #17203326;
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.venezuela-clock time {
+  display: grid;
+  gap: 2px;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.venezuela-clock b {
+  font-size: 1.15rem;
+}
