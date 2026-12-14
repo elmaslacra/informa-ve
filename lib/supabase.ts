@@ -39,6 +39,7 @@ export function toReport({ created_at, closed_at, confirmation_count, descriptio
     hour: dateTime.format(new Date(created_at)),
     closedAt: closed_at ? dateTime.format(new Date(closed_at)) : undefined,
     confirmationCount: confirmation_count ?? 0,
+    durationMinutes: closed_at ? Math.max(0, Math.floor((Date.parse(closed_at) - Date.parse(created_at)) / 60000)) : undefined,
   });
 }
 
