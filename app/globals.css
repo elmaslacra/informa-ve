@@ -138,3 +138,21 @@ article {
 .venezuela-clock b {
   font-size: 1.15rem;
 }
+
+body { background: #edf3f2; color: #172e32; }
+.beta-shell { max-width: 1440px; }
+.beta-header { padding-block: 16px; }
+.beta-header h1 { color: #174e50; font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -0.06em; }
+.beta-header p { margin: 4px 0; }
+.beta-grid { display: grid; gap: 20px; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(290px, 360px); }
+.beta-grid .report-form { margin: 0; }
+.beta-grid .report-form h2 { margin: 0; }
+.beta-grid .map-panel { border-radius: 14px; overflow: hidden; background: #dce8df; }
+.vector-map { min-height: 480px; height: min(60vh, 640px); }
+.light-map-toggle { position: absolute; z-index: 3; left: 10px; bottom: 26px; font-size: .8rem; }
+.report-form button, .filters button[aria-pressed="true"] { background: #185959; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #ca7a1a; outline-offset: 2px; }
+@media (max-width: 800px) {
+  .beta-grid { grid-template-columns: 1fr; }
+  .vector-map { min-height: 340px; height: 54svh; }
+}
