@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Informa VE · Cortes de luz en Carabobo",
-  description: "Demostración del mapa de reportes de electricidad de Informa VE.",
+  title: "Informa VE · Servicios públicos en Carabobo",
+  robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Informa VE" },
+  icons: { apple: "/pwa-icon?size=192" },
+  description: "Mapa ciudadano de electricidad, agua y aseo urbano en Carabobo.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
