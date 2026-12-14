@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { fetchReports } from "../lib/supabase";
 
+import ReportForm from "../components/ReportForm";
 import ReportCard from "../components/ReportCard";
 import ServiceFilters from "../components/ServiceFilters";
 import VenezuelaClock from "../components/VenezuelaClock";
@@ -41,6 +42,16 @@ export default function Home() {
     useState<{ lat: number; lon: number } | null>(null);
 
 
+  function updateReport(report: Report) {
+    setReports((items) => items.map((item) => item.id === report.id ? report : item));
+  }
+
+  function addReport(report: Report) {
+    setReports((items) => [report, ...items.filter((item) => item.id !== report.id)]);
+    setLocation(null);
+    setFilter("todos");
+  }
+
   const filteredReports =
     filter === "todos"
       ? reports
@@ -54,7 +65,7 @@ export default function Home() {
         <h1>Informa VE</h1>
         <p>Información ciudadana de Carabobo</p>
         <small>
-          Beta de lectura: los reportes proceden de Supabase.
+          Beta interna · Reportes ciudadanos y confirmaciones comunitarias.
         </small>
       </header>
 
@@ -72,7 +83,7 @@ export default function Home() {
         <VenezuelaClock />
       </div>
 
-      <p>La publicación de reportes está temporalmente desactivada.</p>
+      <ReportForm location={location} onSubmit={addReport} />
       {loading && <p role="status">Cargando incidencias...</p>}
       {error && <p role="alert">No se pudieron cargar las incidencias. Recarga la página.</p>}
       {!loading && !error && reports.length === 0 && <p>No hay incidencias registradas.</p>}
@@ -81,7 +92,7 @@ export default function Home() {
         <h2>Incidencias ({filteredReports.length})</h2>
 
         {filteredReports.map((report) => (
-          <ReportCard key={report.id} report={report} />
+          <ReportCard key={report.id} report={report} onUpdate={updateReport} />
         ))}
       </section>
     </main>
