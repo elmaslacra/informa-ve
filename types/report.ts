@@ -8,5 +8,8 @@ export type Report = {
   lon: number;
   service: Service;
   hour: string;
+  closedAt?: string;
+  status?: "activo" | "resuelto";
+  confirmationCount?: number;
   description?: string;
 };
