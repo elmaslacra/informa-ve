@@ -1,38 +1,20 @@
-# Estado de la beta interna de Informa VE
+# Estado y verificación de la beta interna
 
-La rama `feature/beta-interna` parte de `feature/supabase-read`. La URL principal sigue sirviendo el prototipo. Vercel protege las vistas previas con inicio de sesión.
+Vista previa probada: [Vercel](https://informa-qq80km4wf-informa-ve.vercel.app/). Rama: `feature/beta-interna`. Commit de la vista previa: `c4660aa19db057b2efc815da754c725e38b07443`. La protección de Vercel sigue activa. La vista previa usa el proyecto aislado Supabase Informa VE Pruebas. El dominio principal sigue sirviendo el prototipo.
 
-## Cómo funciona el reporte
+| Comprobación | Resultado |
+| --- | --- |
+| Compilación y endpoints | Vercel READY; HTML, API GET, manifiesto e icono HTTP 200. |
+| Cartografía | MapLibre y atribuciones visibles en el navegador; se pudo seleccionar un punto y cambiar a Leaflet. |
+| Móvil | Vista de 390 × 844 simulada; ficha de historial visible. Pendientes equipos y redes reales. |
+| Reloj | Mostró fecha de Caracas y pasó de 21:31 a 21:32 sin segundos. |
+| Filtros e historial | El navegador mostró los cuatro fixtures tras recargar. Agua y Aseo devolvieron una tarjeta cada uno. Se vieron apertura, cierre, duración y 3/3. |
+| Persistencia SQL | Los tres servicios se insertaron y sobrevivieron consultas separadas; el mismo UUID devolvió la misma incidencia. |
+| Cierre y concurrencia | Se probaron tres identificadores y cinco llamadas lanzadas en paralelo, incluida una repetida. Quedaron tres votos y un cierre. |
+| RLS y moderación | El rol anónimo no insertó ni ejecutó funciones de escritura. Se comprobó ocultación, restauración y sus dos entradas de auditoría en Supabase aislado. |
+| Envío desde navegador | El formulario de electricidad llegó a la API, que respondió que la participación aún no estaba habilitada. La variable de servidor no figura en la configuración efectiva. |
+| Panel | /admin respondió 503 a falta de INFORMA_ADMIN_PASSWORD. El flujo autenticado de navegador está pendiente. |
 
-El ciudadano elige manualmente la zona afectada, el servicio y el municipio. El navegador genera un UUID aleatorio al participar y lo guarda en su almacenamiento local. La API deriva un HMAC con un secreto de servidor y PostgreSQL conserva esa representación en un esquema privado. El formulario usa un identificador de solicitud para que un reintento pueda devolver el reporte previo. Las coordenadas se redondean a tres decimales. El usuario debe evitar nombres, direcciones exactas y otros datos personales en la descripción.
+La prueba de duplicados cubre reintentos con el mismo UUID y votos repetidos. Un nuevo formulario con otro UUID puede describir la misma incidencia; el panel incluye indicios de duplicado por municipio, sector y servicio. Las pruebas de navegador con otros perfiles, la instalación en Android y iOS y la agrupación con un conjunto grande de marcadores siguen pendientes.
 
-```mermaid
-flowchart TD
-    Form["Formulario y mapa"] --> API["Validación y HMAC en Next.js"]
-    API --> RPC["Función PostgreSQL"]
-    RPC --> Report["Incidencia pública"]
-    RPC --> Vote["Participación privada"]
-    Report --> Read["Consulta pública de solo lectura"]
-```
-
-La función de confirmación bloquea la fila de la incidencia durante la transacción. La clave primaria de participación admite una confirmación por identificador derivado e incidencia. La tercera confirmación registra el cierre con la hora de PostgreSQL y mantiene el registro. Cualquier navegador puede generar un identificador nuevo. El recuento refleja confirmaciones comunitarias, con límites por identificador, y no verifica personas.
-
-## Configuración y pruebas
-
-En Windows CMD, desde una copia del repositorio con Node y npm disponibles:
-
-```cmd
-git fetch origin
-git switch --track origin/feature/beta-interna
-npm ci
-npm run dev
-npm run build
-```
-
-Configurar `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` para lectura. El entorno de pruebas de escritura requiere `INFORMA_SUPABASE_SERVICE_KEY` y `INFORMA_ACTOR_SECRET` solo en servidor. Mantener el secreto estable durante la vida del entorno: cambiarlo altera el reconocimiento de navegadores que ya participaron. No usar la base de producción para crear fixtures.
-
-La migración incorpora `closed_at`, `confirmation_count`, el esquema privado de participación y dos funciones restringidas a `service_role`. Se comprobó en Supabase que el rol anónimo carece de INSERT y del permiso de ejecución para confirmar. La compilación de Vercel y el HTML autenticado de la vista previa se comprobaron. Falta ejecutar la escritura aislada de los tres servicios, la lectura desde otra sesión, reintentos, concurrencia, reloj hidratado, interacción en móvil y permisos de administración. La selección de municipio y la zona rectangular del servidor no comprueban todavía los límites municipales geográficos.
-
-## Pendiente antes de una beta pública
-
-Preparar un entorno aislado, configurar credenciales de servidor en su vista previa y ejecutar el ciclo completo. Desarrollar moderación autenticada y su auditoría, renovación cartográfica, historial paginado, instalación PWA, revisión de metadatos de proveedores y los siete manuales finales, cada uno en versión editable y PDF. La consulta inicial muestra hasta 500 incidencias; la base conserva el historial. No se contrató infraestructura nueva.
+[Manual de mantenimiento](05-mantenimiento.md) · [Hoja de ruta](07-hoja-de-ruta.md)
