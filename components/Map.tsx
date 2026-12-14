@@ -86,14 +86,15 @@ export default function Map({
           pathOptions={{
             color: colors[report.service],
             fillColor: colors[report.service],
-            fillOpacity: 0.85,
+            fillOpacity: report.status === "resuelto" ? 0.25 : 0.85,
           }}
         >
           <Popup>
             <strong>{report.sector}</strong>
             <p>{report.municipality}</p>
             <p>Servicio: {report.service}</p>
-            <p>Hora: {report.hour}</p>
+            <p>Apertura: {report.hour}</p>
+            <p>{report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
             <p>{report.description}</p>
           </Popup>
         </CircleMarker>
