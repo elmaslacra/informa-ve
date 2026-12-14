@@ -92,7 +92,11 @@ export async function POST(request: Request) {
   try {
     const response = await fetch(new URL(`/rest/v1/rpc/${operation}`, url), {
       method: "POST",
-      headers: { apikey: key, "Content-Type": "application/json" },
+      headers: {
+        apikey: key,
+        ...(key.split(".").length === 3 ? { Authorization: `Bearer ${key}` } : {}),
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(parameters),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
