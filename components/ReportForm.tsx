@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { participate } from "../lib/supabase";
 import type { Report, Service } from "../types/report";
 
 type Props = {
@@ -19,35 +20,35 @@ export default function ReportForm({
   const [municipality, setMunicipality] = useState("Valencia");
   const [description, setDescription] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [requestId, setRequestId] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!location || !sector.trim() || pending) return;
 
-    if (!location || !sector.trim()) return;
-
-    const newReport: Report = {
-      id: crypto.randomUUID(),
-      sector: sector.trim(),
-      municipality,
-      service,
-      description: description.trim(),
-      lat: location.lat,
-      lon: location.lon,
-      hour: new Date().toLocaleTimeString("es-VE", {
-        timeZone: "America/Caracas",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }),
-    };
-
-    onSubmit(newReport);
-
-    setSector("");
-    setDescription("");
+    const id = requestId ?? crypto.randomUUID();
+    setRequestId(id);
+    setPending(true);
+    setError("");
+    try {
+      const report = await participate({
+        action: "report", id, sector, municipality, service, description, ...location,
+      });
+      setRequestId(null);
+      setSector("");
+      setDescription("");
+      onSubmit(report);
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "No se pudo publicar.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form className="report-form" onSubmit={handleSubmit}>
+    <form className="report-form" onSubmit={handleSubmit} onChange={() => setRequestId(null)}>
       <h2>Reportar incidencia</h2>
 
       <label htmlFor="service">Servicio afectado</label>
@@ -73,6 +74,14 @@ export default function ReportForm({
         <option>Guacara</option>
         <option>Los Guayos</option>
         <option>Libertador</option>
+        <option>Bejuma</option>
+        <option>Carlos Arvelo</option>
+        <option>Diego Ibarra</option>
+        <option>Juan José Mora</option>
+        <option>Miranda</option>
+        <option>Montalbán</option>
+        <option>Puerto Cabello</option>
+        <option>San Joaquín</option>
       </select>
 
       <label htmlFor="sector">Sector</label>
@@ -100,8 +109,9 @@ export default function ReportForm({
           : "Selecciona la zona afectada en el mapa"}
       </p>
 
-      <button type="submit" disabled={!location || !sector.trim()}>
-        Añadir reporte de prueba
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={pending || !location || !sector.trim()}>
+        {pending ? "Publicando…" : "Publicar incidencia"}
       </button>
     </form>
   );
