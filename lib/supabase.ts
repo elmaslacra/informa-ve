@@ -8,17 +8,7 @@ type ReportRow = Omit<Report, "hour" | "description"> & {
 };
 
 export async function fetchReports(signal?: AbortSignal): Promise<Report[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) throw new Error("Supabase no configurado");
-
-  const endpoint = new URL("/rest/v1/reports", url);
-  endpoint.searchParams.set("select", "id,sector,municipality,service,lat,lon,description,created_at,status,closed_at,confirmation_count");
-  endpoint.searchParams.set("order", "created_at.desc");
-  endpoint.searchParams.set("limit", "500");
-
-  const response = await fetch(endpoint, {
-    headers: { apikey: key },
+  const response = await fetch("/api/incidencias", {
     cache: "no-store",
     signal,
   });
