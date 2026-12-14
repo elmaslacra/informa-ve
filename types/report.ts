@@ -9,6 +9,7 @@ export type Report = {
   service: Service;
   hour: string;
   closedAt?: string;
+  durationMinutes?: number;
   status?: "activo" | "resuelto";
   confirmationCount?: number;
   description?: string;
