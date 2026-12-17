@@ -16,16 +16,24 @@ const Map = dynamic(
   () => import("../components/VectorMap"),
   {
     ssr: false,
-    loading: () => <p>Cargando mapa...</p>,
+    loading: () => <p className="map-loading">Cargando mapa…</p>,
   }
 );
 
 
+type Panel = "reports" | "new" | "detail";
+type Location = { lat: number; lon: number };
+
 export default function Home() {
-  const [reports, setReports] =
-    useState<Report[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [history, setHistory] = useState(false);
+  const [filter, setFilter] = useState<Service | "todos">("todos");
+  const [location, setLocation] = useState<Location | null>(null);
+
   useEffect(() => {
     const controller = new AbortController();
     fetchReports(controller.signal)
@@ -35,70 +43,94 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
-  const [history, setHistory] = useState(false);
-  const [filter, setFilter] =
-    useState<Service | "todos">("todos");
-
-  const [location, setLocation] =
-    useState<{ lat: number; lon: number } | null>(null);
-
-
   function updateReport(report: Report) {
     setReports((items) => items.map((item) => item.id === report.id ? report : item));
+  }
+
+  function showReport(report: Report) {
+    setSelectedId(report.id);
+    setPanel("detail");
   }
 
   function addReport(report: Report) {
     setReports((items) => [report, ...items.filter((item) => item.id !== report.id)]);
     setLocation(null);
+    setHistory(false);
     setFilter("todos");
+    showReport(report);
   }
 
-  const filteredReports =
-    reports.filter((report) => (filter === "todos" || report.service === filter) &&
-      (history ? report.status === "resuelto" : report.status !== "resuelto"));
+  const filteredReports = reports.filter((report) =>
+    (filter === "todos" || report.service === filter) &&
+    (history ? report.status === "resuelto" : report.status !== "resuelto")
+  );
+  const selected = reports.find((report) => report.id === selectedId);
+  const choosingLocation = panel === "new" && !location;
 
   return (
-    <main className="beta-shell">
-      <header className="beta-header">
-        <h1>Informa VE</h1>
-        <p>Información ciudadana de Carabobo</p>
-        <small>
-          Beta interna · Reportes ciudadanos y confirmaciones comunitarias.
-        </small>
-      </header>
-
-      <ServiceFilters
-        filter={filter}
-        onChange={setFilter}
-      />
-
-      <div className="beta-grid">
-      <div className="map-panel">
+    <main className="map-shell">
+      <div className="map-stage">
         <Map
           reports={filteredReports}
-          location={location}
-          onLocationSelect={setLocation}
+          location={panel === "new" ? location : null}
+          onLocationSelect={panel === "new" ? setLocation : undefined}
+          onReportSelect={showReport}
         />
-        <VenezuelaClock />
       </div>
 
-      <ReportForm location={location} onSubmit={addReport} />
-      </div>
-      {loading && <p role="status">Cargando incidencias...</p>}
-      {error && <p role="alert">No se pudieron cargar las incidencias. Recarga la página.</p>}
-      {!loading && !error && reports.length === 0 && <p>No hay incidencias registradas.</p>}
+      <header className="map-header">
+        <h1>Informa VE</h1>
+        <p>Carabobo</p>
+      </header>
+      <VenezuelaClock />
 
-      <section>
-        <h2>Incidencias ({filteredReports.length})</h2>
-        <div className="filters" aria-label="Estado de las incidencias">
-          <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Abiertas</button>
-          <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Historial</button>
-        </div>
+      <nav className="map-actions" aria-label="Acciones del mapa">
+        <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
+          Incidencias
+        </button>
+        <button type="button" className="map-primary" onClick={() => { setLocation(null); setPanel("new"); }}>
+          + Reportar
+        </button>
+      </nav>
 
-        {filteredReports.map((report) => (
-          <ReportCard key={report.id} report={report} onUpdate={updateReport} />
-        ))}
-      </section>
+      {panel && (
+        <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>
+          <div className="map-sheet-heading">
+            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? "Nuevo reporte" : panel === "detail" ? "Detalle de incidencia" : "Incidencias"}</h2>
+            <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
+          </div>
+          {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
+          {panel === "new" && location && (
+            <>
+              <ReportForm location={location} onSubmit={addReport} />
+            </>
+          )}
+          {panel === "reports" && (
+            <>
+              <div className="filters" aria-label="Estado de las incidencias">
+                <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Abiertas</button>
+                <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Historial</button>
+              </div>
+              <ServiceFilters filter={filter} onChange={setFilter} />
+              {loading && <p role="status">Cargando incidencias…</p>}
+              {error && <p role="alert">No se pudieron cargar las incidencias. Recarga la página.</p>}
+              {!loading && !error && !filteredReports.length && <p>No hay incidencias en esta vista.</p>}
+              {filteredReports.map((report) => (
+                <button className="report-list-item" type="button" onClick={() => showReport(report)} key={report.id}>
+                  <strong>{report.sector}</strong>
+                  <span>{report.municipality} · {{ luz: "Electricidad", agua: "Agua", aseo: "Aseo" }[report.service]}</span>
+                </button>
+              ))}
+            </>
+          )}
+          {panel === "detail" && selected && (
+            <>
+              <button type="button" onClick={() => setPanel("reports")}>Volver a incidencias</button>
+              <ReportCard key={selected.id} report={selected} onUpdate={updateReport} />
+            </>
+          )}
+        </aside>
+      )}
     </main>
   );
 }
