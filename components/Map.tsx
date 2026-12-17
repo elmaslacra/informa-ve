@@ -20,7 +20,8 @@ type Location = {
 type MapProps = {
   reports: Report[];
   location: Location | null;
-  onLocationSelect: (location: Location) => void;
+  onLocationSelect?: (location: Location) => void;
+  onReportSelect: (report: Report) => void;
 };
 
 const colors: Record<Service, string> = {
@@ -50,19 +51,20 @@ export default function Map({
   reports,
   location,
   onLocationSelect,
+  onReportSelect,
 }: MapProps) {
   return (
     <MapContainer
       center={[10.235, -68.005]}
       zoom={12}
-      style={{ height: "500px", width: "100%" }}
+      className="raster-map"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      <LocationSelector onSelect={onLocationSelect} />
+      {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
       {location && (
         <CircleMarker
@@ -81,6 +83,8 @@ export default function Map({
       {reports.map((report) => (
         <CircleMarker
           key={report.id}
+          bubblingMouseEvents={Boolean(onLocationSelect)}
+          eventHandlers={onLocationSelect ? undefined : { click: () => onReportSelect(report) }}
           center={[report.lat, report.lon]}
           radius={10}
           pathOptions={{
@@ -89,14 +93,6 @@ export default function Map({
             fillOpacity: report.status === "resuelto" ? 0.25 : 0.85,
           }}
         >
-          <Popup>
-            <strong>{report.sector}</strong>
-            <p>{report.municipality}</p>
-            <p>Servicio: {report.service}</p>
-            <p>Apertura: {report.hour}</p>
-            <p>{report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
-            <p>{report.description}</p>
-          </Popup>
         </CircleMarker>
       ))}
     </MapContainer>
