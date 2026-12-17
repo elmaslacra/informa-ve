@@ -155,14 +155,6 @@ button, input, select, textarea { font: inherit; }
 }
 .report-form textarea { min-height: 64px; resize: vertical; }
 
-.light-map-toggle {
-  position: absolute;
-  z-index: 3;
-  left: var(--edge);
-  bottom: 28px;
-  font-size: .78rem;
-}
-
 .map-stage .leaflet-top { top: 145px; }
 .map-stage .leaflet-left { left: auto; right: 12px; }
 
