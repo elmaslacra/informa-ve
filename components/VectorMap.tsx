@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Map as LibreMap, NavigationControl, Popup, Marker, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
+import { Map as LibreMap, NavigationControl, Marker, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Report } from "../types/report";
 import RasterMap from "./Map";
@@ -10,13 +10,14 @@ type Location = { lat: number; lon: number };
 type Props = {
   reports: Report[];
   location: Location | null;
-  onLocationSelect: (location: Location) => void;
+  onLocationSelect?: (location: Location) => void;
+  onReportSelect: (report: Report) => void;
 };
 
 const source = "incidencias";
 
 export default function VectorMap(props: Props) {
-  const { reports, location, onLocationSelect } = props;
+  const { reports, location, onLocationSelect, onReportSelect } = props;
   const container = useRef<HTMLDivElement>(null);
   const marker = useRef<Marker | null>(null);
   const [map, setMap] = useState<LibreMap | null>(null);
@@ -35,7 +36,6 @@ export default function VectorMap(props: Props) {
         pitchWithRotate: false,
         maxPitch: 0,
         renderWorldCopies: false,
-        cooperativeGestures: true,
         transformRequest: (url) => ({ url, referrerPolicy: "no-referrer" }),
       });
     } catch {
@@ -43,7 +43,7 @@ export default function VectorMap(props: Props) {
       return () => clearTimeout(timer);
     }
     const timer = setTimeout(() => setFallback(true), 20000);
-    instance.addControl(new NavigationControl({ showCompass: false }), "top-left");
+    instance.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     instance.once("load", () => {
       clearTimeout(timer);
       instance.addSource(source, {
@@ -93,6 +93,11 @@ export default function VectorMap(props: Props) {
       })),
     });
     const handleClick = (event: MapMouseEvent) => {
+      if (onLocationSelect) {
+        const { lat, lng } = event.lngLat;
+        onLocationSelect({ lat: Number(lat.toFixed(3)), lon: Number(lng.toFixed(3)) });
+        return;
+      }
       const [hit] = map.queryRenderedFeatures(event.point, {
         layers: ["report-points", "report-clusters"],
       });
@@ -104,20 +109,14 @@ export default function VectorMap(props: Props) {
           }).catch(() => undefined);
         } else {
           const report = reports.find((item) => item.id === hit.properties.id);
-          if (report) {
-            new Popup().setLngLat([lng, lat])
-              .setText(`${report.sector} · ${report.municipality} · ${report.status === "resuelto" ? "Resuelta" : "Abierta"}`)
-              .addTo(map);
-          }
+          if (report) onReportSelect(report);
         }
         return;
       }
-      const coordinates = event.lngLat;
-      onLocationSelect({ lat: Number(coordinates.lat.toFixed(3)), lon: Number(coordinates.lng.toFixed(3)) });
     };
     map.on("click", handleClick);
     return () => { map.off("click", handleClick); };
-  }, [map, reports, onLocationSelect, fallback]);
+  }, [map, reports, onLocationSelect, onReportSelect, fallback]);
 
   useEffect(() => {
     if (!map || fallback) return;
