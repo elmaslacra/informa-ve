@@ -128,9 +128,6 @@ export default function VectorMap(props: Props) {
 
   if (fallback) return <RasterMap {...props} />;
   return (
-    <>
-      <div ref={container} className="vector-map" aria-label="Mapa de incidencias de Carabobo" />
-      <button className="light-map-toggle" type="button" onClick={() => setFallback(true)}>Mapa ligero</button>
-    </>
+        <div ref={container} className="vector-map" aria-label="Mapa de incidencias de Carabobo" />
   );
 }
