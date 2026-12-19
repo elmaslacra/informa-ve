@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { municipalities, states } from "../lib/venezuelaPlaces";
 import { participate } from "../lib/supabase";
 import type { Report, Service } from "../types/report";
 
@@ -17,7 +18,8 @@ export default function ReportForm({
 }: Props) {
   const [service, setService] = useState<Service>("luz");
   const [sector, setSector] = useState("");
-  const [municipality, setMunicipality] = useState("Valencia");
+  const [state, setState] = useState("");
+  const [municipality, setMunicipality] = useState("");
   const [description, setDescription] = useState("");
 
   const [pending, setPending] = useState(false);
@@ -26,7 +28,7 @@ export default function ReportForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!location || !sector.trim() || pending) return;
+    if (!location || !state || !municipality || !sector.trim() || pending) return;
 
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
@@ -34,7 +36,7 @@ export default function ReportForm({
     setError("");
     try {
       const report = await participate({
-        action: "report", id, sector, municipality, service, description, ...location,
+        action: "report", id, sector, state, municipality, service, description, ...location,
       });
       setRequestId(null);
       setSector("");
@@ -62,26 +64,27 @@ export default function ReportForm({
         <option value="aseo">Aseo urbano</option>
       </select>
 
+      <label htmlFor="state">Estado o Distrito Capital</label>
+      <select id="state" required value={state} onChange={(event) => {
+        setState(event.target.value);
+        setMunicipality("");
+      }}>
+        <option value="">Selecciona el estado</option>
+        {states.map(([name]) => <option key={name}>{name}</option>)}
+      </select>
+
       <label htmlFor="municipality">Municipio</label>
       <select
         id="municipality"
+        required
+        disabled={!state}
         value={municipality}
         onChange={(e) => setMunicipality(e.target.value)}
       >
-        <option>Valencia</option>
-        <option>Naguanagua</option>
-        <option>San Diego</option>
-        <option>Guacara</option>
-        <option>Los Guayos</option>
-        <option>Libertador</option>
-        <option>Bejuma</option>
-        <option>Carlos Arvelo</option>
-        <option>Diego Ibarra</option>
-        <option>Juan José Mora</option>
-        <option>Miranda</option>
-        <option>Montalbán</option>
-        <option>Puerto Cabello</option>
-        <option>San Joaquín</option>
+        <option value="">Selecciona el municipio</option>
+        {municipalities.filter(([, parent]) => parent === state).map(([name]) =>
+          <option key={name}>{name}</option>
+        )}
       </select>
 
       <label htmlFor="sector">Sector</label>
@@ -89,7 +92,7 @@ export default function ReportForm({
         id="sector"
         value={sector}
         onChange={(e) => setSector(e.target.value)}
-        placeholder="Ej. La Isabelica"
+        placeholder="Nombre del sector"
         maxLength={100}
         required
       />
@@ -110,7 +113,7 @@ export default function ReportForm({
       </p>
 
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={pending || !location || !sector.trim()}>
+      <button type="submit" disabled={pending || !location || !state || !municipality || !sector.trim()}>
         {pending ? "Publicando…" : "Publicar incidencia"}
       </button>
     </form>
