@@ -1,12 +1,16 @@
 
 "use client";
 
+import { useEffect } from "react";
+import type { Zone } from "./ZoneSearch";
+
 import {
   MapContainer,
   TileLayer,
   CircleMarker,
   Popup,
   useMapEvents,
+  useMap,
 } from "react-leaflet";
 
 import type { Report, Service } from "../types/report";
@@ -19,6 +23,7 @@ type Location = {
 
 type MapProps = {
   reports: Report[];
+  zone: Zone | null;
   location: Location | null;
   onLocationSelect?: (location: Location) => void;
   onReportSelect: (report: Report) => void;
@@ -47,8 +52,17 @@ function LocationSelector({
   return null;
 }
 
+function ZoneCenter({ zone }: { zone: Zone | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (zone) map.setView([zone.lat, zone.lon], zone.zoom);
+  }, [map, zone]);
+  return null;
+}
+
 export default function Map({
   reports,
+  zone,
   location,
   onLocationSelect,
   onReportSelect,
@@ -64,6 +78,7 @@ export default function Map({
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
+      <ZoneCenter zone={zone} />
       {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
       {location && (
