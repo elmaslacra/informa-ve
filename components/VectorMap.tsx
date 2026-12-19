@@ -18,6 +18,32 @@ type Props = {
 };
 
 const source = "incidencias";
+const serviceIcons = ["⚡", "💧", "🗑️"];
+
+function addClusterIcons(map: LibreMap) {
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) return false;
+
+  for (let mask = 1; mask < 8; mask += 1) {
+    const icons = serviceIcons.filter((_, index) => mask & (1 << index));
+    canvas.width = (icons.length * 22 + 14) * 2;
+    canvas.height = 68;
+    context.scale(2, 2);
+    context.fillStyle = "#ffffff";
+    context.strokeStyle = "#bfced0";
+    context.beginPath();
+    context.roundRect(1, 1, canvas.width / 2 - 2, 32, 10);
+    context.fill();
+    context.stroke();
+    context.font = "17px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    icons.forEach((icon, index) => context.fillText(icon, 18 + index * 22, 18));
+    map.addImage(`cluster-services-${mask}`, context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
+  }
+  return true;
+}
 
 export default function VectorMap(props: Props) {
   const { reports, location, onLocationSelect, onReportSelect, zone, onCenterChange } = props;
@@ -49,20 +75,27 @@ export default function VectorMap(props: Props) {
     instance.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     instance.once("load", () => {
       clearTimeout(timer);
+      if (!addClusterIcons(instance)) {
+        setFallback(true);
+        return;
+      }
       instance.addSource(source, {
         type: "geojson", data: { type: "FeatureCollection", features: [] },
         cluster: true, clusterRadius: 42, clusterMaxZoom: 15,
+        clusterProperties: {
+          electricity: ["max", ["case", ["==", ["get", "service"], "luz"], 1, 0]],
+          water: ["max", ["case", ["==", ["get", "service"], "agua"], 2, 0]],
+          sanitation: ["max", ["case", ["==", ["get", "service"], "aseo"], 4, 0]],
+        },
       });
       instance.addLayer({
-        id: "report-clusters", source, type: "circle",
+        id: "report-clusters", source, type: "symbol",
         filter: ["has", "point_count"],
-        paint: { "circle-color": "#163f43", "circle-radius": 18, "circle-stroke-width": 2, "circle-stroke-color": "#fff" },
-      });
-      instance.addLayer({
-        id: "cluster-count", source, type: "symbol",
-        filter: ["has", "point_count"],
-        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13 },
-        paint: { "text-color": "#fff" },
+        layout: {
+          "icon-image": ["concat", "cluster-services-", ["to-string",
+            ["+", ["get", "electricity"], ["get", "water"], ["get", "sanitation"]]]],
+          "icon-allow-overlap": true,
+        },
       });
       instance.addLayer({
         id: "report-points", source, type: "circle",
