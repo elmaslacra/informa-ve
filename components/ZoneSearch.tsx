@@ -63,7 +63,7 @@ export default function ZoneSearch({ reports, center, onSelect }: {
 
   for (const report of reports) {
     const zone = {
-      name: report.sector, municipality: report.municipality, state: "Carabobo",
+      name: report.sector, municipality: report.municipality, state: report.state,
       lat: report.lat, lon: report.lon, zoom: 15,
     };
     const key = zoneKey(zone);
