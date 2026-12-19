@@ -8,6 +8,7 @@ import { fetchReports } from "../lib/supabase";
 import ReportForm from "../components/ReportForm";
 import ReportCard from "../components/ReportCard";
 import ServiceFilters from "../components/ServiceFilters";
+import ZoneSearch, { type Zone } from "../components/ZoneSearch";
 import VenezuelaClock from "../components/VenezuelaClock";
 
 import type { Report, Service } from "../types/report";
@@ -32,6 +33,7 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [filter, setFilter] = useState<Service | "todos">("todos");
+  const [zone, setZone] = useState<Zone | null>(null);
   const [location, setLocation] = useState<Location | null>(null);
 
   useEffect(() => {
@@ -72,6 +74,7 @@ export default function Home() {
       <div className="map-stage">
         <Map
           reports={filteredReports}
+          zone={zone}
           location={panel === "new" ? location : null}
           onLocationSelect={panel === "new" ? setLocation : undefined}
           onReportSelect={showReport}
@@ -82,6 +85,7 @@ export default function Home() {
         <h1>Informa VE</h1>
       </header>
       <VenezuelaClock />
+      <ZoneSearch reports={reports} onSelect={setZone} />
 
       <nav className="map-actions" aria-label="Acciones del mapa">
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
