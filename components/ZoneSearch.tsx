@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { municipalities, states } from "../lib/venezuelaPlaces";
 import type { Report } from "../types/report";
 
 export type Zone = { name: string; municipality: string; state: string; lat: number; lon: number; zoom: number };
@@ -21,9 +22,26 @@ const seats: Array<[string, string, number, number]> = [
   ["Tocuyito", "Libertador", 10.107, -68.082],
 ];
 
-const initialZones: Zone[] = seats.map(([name, municipality, lat, lon]) => ({
-  name, municipality, lat, lon, state: "Carabobo", zoom: 13,
-}));
+const caraboboSeats = new Map(seats.map(([name, municipality, lat, lon]) =>
+  [municipality, { name, lat, lon }] as const
+));
+
+const municipalZones: Zone[] = municipalities.map(([municipality, state, lat, lon]) => {
+  const seat = state === "Carabobo" ? caraboboSeats.get(municipality) : undefined;
+  return { name: municipality, lat, lon, ...seat, municipality, state, zoom: 12 };
+});
+
+const country: Zone = {
+  name: "Venezuela", municipality: "", state: "", lat: 7.25, lon: -66.3, zoom: 4,
+};
+
+const initialZones = [
+  country,
+  ...states.map(([name, lat, lon]): Zone => ({
+    name, municipality: "", state: "Venezuela", lat, lon, zoom: 7,
+  })),
+  ...municipalZones,
+];
 
 function normalize(value: string) {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -64,11 +82,13 @@ export default function ZoneSearch({ reports, center, onSelect }: {
     return name.startsWith(term) || municipality.startsWith(term) ? 1 : 2;
   }
 
-  const candidates = term ? [...zones.values()] : initialZones;
+  const candidates = term ? [...zones.values()] : municipalZones;
   const matches = candidates.filter((zone) => {
     const label = normalize(`${zone.name} ${zone.municipality} ${zone.state}`);
     return words.every((word) => label.includes(word));
   }).sort((a, b) => relevance(a) - relevance(b) || distance(a) - distance(b));
+
+  const suggestions = term ? matches : [...matches.slice(0, 14), country];
 
   function choose(zone: Zone) {
     setQuery(zone.name);
@@ -86,20 +106,20 @@ export default function ZoneSearch({ reports, center, onSelect }: {
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        if (open && matches[0]) choose(matches[0]);
+        if (open && suggestions[0]) choose(suggestions[0]);
       }}>
-      <input type="search" aria-label="Buscar municipio o sector"
-        placeholder="Buscar municipio o sector"
+      <input type="search" aria-label="Buscar estado, municipio o sector"
+        placeholder="Buscar estado, municipio o sector"
         autoComplete="off" value={query} onFocus={() => setOpen(true)}
         onChange={(event) => { setQuery(event.target.value); setOpen(true); }} />
       {open && (
         <ul className="zone-results" aria-label="Zonas cercanas al centro del mapa">
           {matches.length === 0 && <li role="status">No encontramos esa zona. Puedes ubicarla directamente en el mapa.</li>}
-          {matches.map((zone) => (
+          {suggestions.map((zone) => (
             <li key={zoneKey(zone)}>
               <button type="button" onClick={() => choose(zone)}>
                 <strong>{zone.name}</strong>
-                <span>{zone.municipality} · {zone.state}</span>
+                <span>{zone === country ? "País" : zone.municipality ? [zone.municipality === zone.name ? "Municipio" : zone.municipality, zone.state].join(" · ") : "Estado o distrito · Venezuela"}</span>
               </button>
             </li>
           ))}
