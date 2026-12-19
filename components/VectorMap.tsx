@@ -114,7 +114,7 @@ export default function VectorMap(props: Props) {
       instance.addSource("outside-venezuela", { type: "geojson", data: outsideVenezuela });
       instance.addLayer({
         id: "outside-venezuela", source: "outside-venezuela", type: "fill",
-        paint: { "fill-color": "#172b43", "fill-opacity": 0.26 },
+        paint: { "fill-color": "#172b43", "fill-opacity": 0.18 },
       });
       instance.addSource(source, {
         type: "geojson", data: { type: "FeatureCollection", features: [] },
