@@ -36,7 +36,7 @@ export default function ReportCard({
   return (
     <article>
       <h3>{report.sector}</h3>
-      <p>{report.municipality}</p>
+      <p>{report.municipality}, {report.state}</p>
       <p>{services[report.service]}</p>
       <p>Apertura: {report.hour}</p>
       <p><strong>Estado:</strong> {report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
