@@ -14,6 +14,10 @@ const seats: Array<[string, string, number, number]> = [
   ["Mariara", "Diego Ibarra", 10.289, -67.720],
   ["Guacara", "Guacara", 10.265, -67.893],
   ["Morón", "Juan José Mora", 10.492, -68.197],
+  ["Los Guayos", "Los Guayos", 10.182, -67.917],
+  ["Miranda", "Miranda", 10.150, -68.402],
+  ["Montalbán", "Montalbán", 10.213, -68.325],
+  ["San Joaquín", "San Joaquín", 10.260, -67.802],
   ["Tocuyito", "Libertador", 10.107, -68.082],
 ];
 
@@ -29,8 +33,9 @@ function zoneKey(zone: Zone) {
   return normalize(`${zone.name}|${zone.municipality}|${zone.state}`);
 }
 
-export default function ZoneSearch({ reports, onSelect }: {
+export default function ZoneSearch({ reports, center, onSelect }: {
   reports: Report[];
+  center: Pick<Zone, "lat" | "lon">;
   onSelect: (zone: Zone) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -47,10 +52,23 @@ export default function ZoneSearch({ reports, onSelect }: {
     if (!zones.has(key)) zones.set(key, zone);
   }
 
-  const matches = term.length >= 2 ? [...zones.values()].filter((zone) => {
+  const words = term.split(/\s+/);
+  const longitudeScale = Math.cos(center.lat * Math.PI / 180);
+  function distance(zone: Zone) {
+    return (zone.lat - center.lat) ** 2 + ((zone.lon - center.lon) * longitudeScale) ** 2;
+  }
+  function relevance(zone: Zone) {
+    const name = normalize(zone.name);
+    const municipality = normalize(zone.municipality);
+    if (name === term || municipality === term) return 0;
+    return name.startsWith(term) || municipality.startsWith(term) ? 1 : 2;
+  }
+
+  const candidates = term ? [...zones.values()] : initialZones;
+  const matches = candidates.filter((zone) => {
     const label = normalize(`${zone.name} ${zone.municipality} ${zone.state}`);
-    return term.split(/\s+/).every((word) => label.includes(word));
-  }).slice(0, 7) : [];
+    return words.every((word) => label.includes(word));
+  }).sort((a, b) => relevance(a) - relevance(b) || distance(a) - distance(b));
 
   function choose(zone: Zone) {
     setQuery(zone.name);
@@ -74,8 +92,8 @@ export default function ZoneSearch({ reports, onSelect }: {
         placeholder="Buscar municipio o sector"
         autoComplete="off" value={query} onFocus={() => setOpen(true)}
         onChange={(event) => { setQuery(event.target.value); setOpen(true); }} />
-      {open && term.length >= 2 && (
-        <ul className="zone-results">
+      {open && (
+        <ul className="zone-results" aria-label="Zonas cercanas al centro del mapa">
           {matches.length === 0 && <li role="status">No encontramos esa zona. Puedes ubicarla directamente en el mapa.</li>}
           {matches.map((zone) => (
             <li key={zoneKey(zone)}>
