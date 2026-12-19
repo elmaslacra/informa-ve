@@ -54,12 +54,6 @@ function addClusterIcons(map: LibreMap) {
     canvas.width = (icons.length * 22 + 14) * 2;
     canvas.height = 68;
     context.scale(2, 2);
-    context.fillStyle = "#ffffff";
-    context.strokeStyle = "#bfced0";
-    context.beginPath();
-    context.roundRect(1, 1, canvas.width / 2 - 2, 32, 10);
-    context.fill();
-    context.stroke();
     context.font = "17px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
