@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Map as LibreMap, NavigationControl, Marker, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Report } from "../types/report";
+import type { Zone } from "./ZoneSearch";
 import RasterMap from "./Map";
 
 type Location = { lat: number; lon: number };
 type Props = {
   reports: Report[];
+  zone: Zone | null;
   location: Location | null;
   onLocationSelect?: (location: Location) => void;
   onReportSelect: (report: Report) => void;
@@ -17,7 +19,7 @@ type Props = {
 const source = "incidencias";
 
 export default function VectorMap(props: Props) {
-  const { reports, location, onLocationSelect, onReportSelect } = props;
+  const { reports, location, onLocationSelect, onReportSelect, zone } = props;
   const container = useRef<HTMLDivElement>(null);
   const marker = useRef<Marker | null>(null);
   const [map, setMap] = useState<LibreMap | null>(null);
@@ -125,6 +127,11 @@ export default function VectorMap(props: Props) {
       ? new Marker({ color: "#163f43" }).setLngLat([location.lon, location.lat]).addTo(map)
       : null;
   }, [map, location, fallback]);
+
+  useEffect(() => {
+    if (!map || !zone || fallback) return;
+    map.easeTo({ center: [zone.lon, zone.lat], zoom: zone.zoom });
+  }, [map, zone, fallback]);
 
   if (fallback) return <RasterMap {...props} />;
   return (
