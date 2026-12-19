@@ -5,6 +5,7 @@ import { Map as LibreMap, NavigationControl, Marker, type GeoJSONSource, type Ma
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Report } from "../types/report";
 import type { Zone } from "./ZoneSearch";
+import { outsideVenezuela } from "../lib/venezuelaBoundary";
 import RasterMap from "./Map";
 
 type Location = { lat: number; lon: number };
@@ -90,8 +91,8 @@ export default function VectorMap(props: Props) {
       instance = new LibreMap({
         container: container.current,
         style: "https://tiles.openfreemap.org/styles/liberty",
-        center: [-68.005, 10.235],
-        zoom: 11,
+        center: [-66.3, 7.25],
+        zoom: 4,
         dragRotate: false,
         pitchWithRotate: false,
         maxPitch: 0,
@@ -110,6 +111,11 @@ export default function VectorMap(props: Props) {
         setFallback(true);
         return;
       }
+      instance.addSource("outside-venezuela", { type: "geojson", data: outsideVenezuela });
+      instance.addLayer({
+        id: "outside-venezuela", source: "outside-venezuela", type: "fill",
+        paint: { "fill-color": "#172b43", "fill-opacity": 0.26 },
+      });
       instance.addSource(source, {
         type: "geojson", data: { type: "FeatureCollection", features: [] },
         cluster: true, clusterRadius: 42, clusterMaxZoom: 15,
@@ -209,6 +215,6 @@ export default function VectorMap(props: Props) {
 
   if (fallback) return <RasterMap {...props} />;
   return (
-        <div ref={container} className="vector-map" aria-label="Mapa de incidencias de Carabobo" />
+        <div ref={container} className="vector-map" aria-label="Mapa de incidencias de Venezuela" />
   );
 }
