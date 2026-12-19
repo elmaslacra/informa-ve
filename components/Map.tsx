@@ -24,6 +24,7 @@ type Location = {
 type MapProps = {
   reports: Report[];
   zone: Zone | null;
+  onCenterChange: (center: Location) => void;
   location: Location | null;
   onLocationSelect?: (location: Location) => void;
   onReportSelect: (report: Report) => void;
@@ -52,8 +53,18 @@ function LocationSelector({
   return null;
 }
 
-function ZoneCenter({ zone }: { zone: Zone | null }) {
+function ZoneCenter({ zone, onCenterChange }: Pick<MapProps, "zone" | "onCenterChange">) {
   const map = useMap();
+  useMapEvents({
+    moveend() {
+      const { lat, lng } = map.getCenter();
+      onCenterChange({ lat, lon: lng });
+    },
+  });
+  useEffect(() => {
+    const { lat, lng } = map.getCenter();
+    onCenterChange({ lat, lon: lng });
+  }, [map, onCenterChange]);
   useEffect(() => {
     if (zone) map.setView([zone.lat, zone.lon], zone.zoom);
   }, [map, zone]);
@@ -63,6 +74,7 @@ function ZoneCenter({ zone }: { zone: Zone | null }) {
 export default function Map({
   reports,
   zone,
+  onCenterChange,
   location,
   onLocationSelect,
   onReportSelect,
@@ -78,7 +90,7 @@ export default function Map({
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      <ZoneCenter zone={zone} />
+      <ZoneCenter zone={zone} onCenterChange={onCenterChange} />
       {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
       {location && (
