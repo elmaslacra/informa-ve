@@ -1,12 +1,10 @@
 import { createHmac } from "node:crypto";
+import { municipalities } from "../../../lib/venezuelaPlaces";
+import { isInVenezuela } from "../../../lib/venezuelaBoundary";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const services = new Set(["luz", "agua", "aseo"]);
-const municipalities = new Set([
-  "Bejuma", "Carlos Arvelo", "Diego Ibarra", "Guacara", "Juan José Mora",
-  "Libertador", "Los Guayos", "Miranda", "Montalbán", "Naguanagua",
-  "Puerto Cabello", "San Diego", "San Joaquín", "Valencia",
-]);
+const municipalityKeys = new Set(municipalities.map(([municipality, state]) => `${state}|${municipality}`));
 
 function error(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -68,21 +66,21 @@ export async function POST(request: Request) {
   if (body.action === "confirm") {
     operation = "confirm_restoration";
   } else if (body.action === "report") {
-    const { sector, municipality, service, lat, lon, description } = body;
+    const { sector, municipality, state, service, lat, lon, description } = body;
     if (
       typeof sector !== "string" || !sector.trim() || sector.trim().length > 100 ||
-      typeof municipality !== "string" || !municipalities.has(municipality) ||
+      typeof state !== "string" || typeof municipality !== "string" ||
+      !municipalityKeys.has(`${state}|${municipality}`) ||
       typeof service !== "string" || !services.has(service) ||
-      typeof lat !== "number" || !Number.isFinite(lat) || lat < 9.75 || lat > 10.65 ||
-      typeof lon !== "number" || !Number.isFinite(lon) || lon < -68.55 || lon > -67.45 ||
+      typeof lat !== "number" || typeof lon !== "number" || !isInVenezuela(lat, lon) ||
       typeof description !== "string" || description.trim().length > 500
     ) {
-      return error("Revisa los datos y selecciona la zona afectada en Carabobo.", 400);
+      return error("Revisa los datos y selecciona la zona afectada en Venezuela.", 400);
     }
-    operation = "submit_incidence";
+    operation = "submit_national_incidence";
     parameters = {
       ...parameters,
-      p_service: service, p_municipality: municipality, p_sector: sector,
+      p_service: service, p_municipality: municipality, p_state: state, p_sector: sector,
       p_lat: lat, p_lon: lon, p_description: description,
     };
   } else {
@@ -112,6 +110,7 @@ export async function POST(request: Request) {
       id: report.id,
       sector: report.sector,
       municipality: report.municipality,
+      state: report.state,
       service: report.service,
       lat: report.lat,
       lon: report.lon,
@@ -131,7 +130,7 @@ export async function GET() {
   if (!url || !key) return error("La consulta aún no está habilitada.", 503);
   try {
     const endpoint = new URL("/rest/v1/reports", url);
-    endpoint.searchParams.set("select", "id,sector,municipality,service,lat,lon,description,created_at,status,closed_at");
+    endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,description,created_at,status,closed_at");
     endpoint.searchParams.set("order", "created_at.desc,id.desc");
     endpoint.searchParams.set("limit", "500");
     const upstream = await fetch(endpoint, {
