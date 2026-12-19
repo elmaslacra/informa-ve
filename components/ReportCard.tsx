@@ -39,7 +39,7 @@ export default function ReportCard({
       <p>{report.municipality}</p>
       <p>{services[report.service]}</p>
       <p>Apertura: {report.hour}</p>
-      <p>{report.status === "resuelto" ? "Resuelta" : "Abierta"} · {report.confirmationCount ?? 0}/3 confirmaciones comunitarias</p>
+      <p><strong>Estado:</strong> {report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
       {report.closedAt && <p>Cierre: {report.closedAt}</p>}
       {report.durationMinutes !== undefined && (
         <p>Duración: {report.durationMinutes === 0 ? "menos de un minuto" : `${Math.floor(report.durationMinutes / 60)} h ${report.durationMinutes % 60} min`}</p>
