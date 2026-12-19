@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 type Report = {
   id: string; sector: string; municipality: string; service: string;
+  confirmation_count: number;
   description: string | null; status: string; hidden_at: string | null; created_at: string;
 };
 type Audit = { report_id: string; action: string; reason: string; changed_at: string };
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
   if (denied) return denied;
   try {
     const [response, log] = await Promise.all([
-      database("reports?select=id,sector,municipality,service,description,status,hidden_at,created_at&order=created_at.desc&limit=250"),
+      database("reports?select=id,sector,municipality,service,description,status,hidden_at,created_at,confirmation_count&order=created_at.desc&limit=250"),
       database("rpc/read_moderation_log", {}),
     ]);
     if (!response.ok || !log.ok) throw new Error("Consulta rechazada");
@@ -83,6 +84,7 @@ export async function GET(request: Request) {
     const cards = visible.map((r) => `<article><h2>${escape(r.sector)}</h2>
       <p>${escape(r.municipality)} · ${escape(r.service)} · ${r.hidden_at ? "Oculta" : r.status === "activo" ? "Abierta" : "Resuelta"}</p>
       ${(counts.get(group(r)) ?? 0) > 1 && r.status === "activo" && !r.hidden_at ? "<p>Posible duplicado por municipio, sector y servicio.</p>" : ""}
+      <p>Confirmaciones: ${r.confirmation_count}/3</p>
       <form method="post" action="/admin"><input type="hidden" name="id" value="${escape(r.id)}">
       <label>Sector <input name="sector" required maxlength="100" value="${escape(r.sector)}"></label>
       <label>Descripción <textarea name="description" maxlength="500">${escape(r.description ?? "")}</textarea></label>
