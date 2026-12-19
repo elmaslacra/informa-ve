@@ -33,6 +33,7 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [filter, setFilter] = useState<Service | "todos">("todos");
+  const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.235, lon: -68.005 });
   const [zone, setZone] = useState<Zone | null>(null);
   const [location, setLocation] = useState<Location | null>(null);
 
@@ -75,6 +76,7 @@ export default function Home() {
         <Map
           reports={filteredReports}
           zone={zone}
+          onCenterChange={setMapCenter}
           location={panel === "new" ? location : null}
           onLocationSelect={panel === "new" ? setLocation : undefined}
           onReportSelect={showReport}
@@ -85,7 +87,7 @@ export default function Home() {
         <h1>Informa VE</h1>
       </header>
       <VenezuelaClock />
-      <ZoneSearch reports={reports} onSelect={setZone} />
+      <ZoneSearch reports={reports} center={mapCenter} onSelect={setZone} />
 
       <nav className="map-actions" aria-label="Acciones del mapa">
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
