@@ -107,7 +107,19 @@ export async function POST(request: Request) {
       if (detail.code === "PT404") return error("La incidencia ya no está disponible.", 404);
     }
     if (!response.ok) return error("No se pudo guardar tu participación. Intenta de nuevo.", 502);
-    return Response.json(await response.json());
+    const report = await response.json();
+    return Response.json({
+      id: report.id,
+      sector: report.sector,
+      municipality: report.municipality,
+      service: report.service,
+      lat: report.lat,
+      lon: report.lon,
+      description: report.description,
+      created_at: report.created_at,
+      status: report.status,
+      closed_at: report.closed_at,
+    });
   } catch {
     return error("No se pudo contactar con el servicio. Intenta de nuevo.", 502);
   }
@@ -119,7 +131,7 @@ export async function GET() {
   if (!url || !key) return error("La consulta aún no está habilitada.", 503);
   try {
     const endpoint = new URL("/rest/v1/reports", url);
-    endpoint.searchParams.set("select", "id,sector,municipality,service,lat,lon,description,created_at,status,closed_at,confirmation_count");
+    endpoint.searchParams.set("select", "id,sector,municipality,service,lat,lon,description,created_at,status,closed_at");
     endpoint.searchParams.set("order", "created_at.desc,id.desc");
     endpoint.searchParams.set("limit", "500");
     const upstream = await fetch(endpoint, {
