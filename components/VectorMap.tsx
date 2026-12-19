@@ -11,6 +11,7 @@ type Location = { lat: number; lon: number };
 type Props = {
   reports: Report[];
   zone: Zone | null;
+  onCenterChange: (center: Location) => void;
   location: Location | null;
   onLocationSelect?: (location: Location) => void;
   onReportSelect: (report: Report) => void;
@@ -19,7 +20,7 @@ type Props = {
 const source = "incidencias";
 
 export default function VectorMap(props: Props) {
-  const { reports, location, onLocationSelect, onReportSelect, zone } = props;
+  const { reports, location, onLocationSelect, onReportSelect, zone, onCenterChange } = props;
   const container = useRef<HTMLDivElement>(null);
   const marker = useRef<Marker | null>(null);
   const [map, setMap] = useState<LibreMap | null>(null);
@@ -132,6 +133,18 @@ export default function VectorMap(props: Props) {
     if (!map || !zone || fallback) return;
     map.easeTo({ center: [zone.lon, zone.lat], zoom: zone.zoom });
   }, [map, zone, fallback]);
+
+  useEffect(() => {
+    if (!map || fallback) return;
+    function updateCenter() {
+      if (!map) return;
+      const { lat, lng } = map.getCenter();
+      onCenterChange({ lat, lon: lng });
+    }
+    updateCenter();
+    map.on("moveend", updateCenter);
+    return () => { map.off("moveend", updateCenter); };
+  }, [map, fallback, onCenterChange]);
 
   if (fallback) return <RasterMap {...props} />;
   return (
