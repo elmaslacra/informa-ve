@@ -19,6 +19,30 @@ type Props = {
 
 const source = "incidencias";
 const serviceIcons = ["⚡", "💧", "🗑️"];
+const pointColors = { luz: "#ae5805", agua: "#1266c5", aseo: "#19754e" };
+
+function mapFeatures(reports: Report[]) {
+  const groups = new Map<string, Report[]>();
+  for (const report of reports) {
+    const key = `${report.lon},${report.lat}`;
+    const group = groups.get(key);
+    if (group) group.push(report);
+    else groups.set(key, [report]);
+  }
+  return [...groups.values()].flatMap((group) => group.map((report, index) => {
+    // Separate coincident markers in screen pixels and keep their stored coordinates.
+    const angle = 2 * Math.PI * index / group.length;
+    const radius = group.length > 1 ? Math.max(19, group.length * 3.2) : 0;
+    return {
+      type: "Feature" as const,
+      geometry: { type: "Point" as const, coordinates: [report.lon, report.lat] },
+      properties: {
+        id: report.id, service: report.service, status: report.status ?? "activo",
+        offset: [Math.cos(angle) * radius, Math.sin(angle) * radius],
+      },
+    };
+  }));
+}
 
 function addClusterIcons(map: LibreMap) {
   const canvas = document.createElement("canvas");
@@ -41,6 +65,19 @@ function addClusterIcons(map: LibreMap) {
     context.textBaseline = "middle";
     icons.forEach((icon, index) => context.fillText(icon, 18 + index * 22, 18));
     map.addImage(`cluster-services-${mask}`, context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
+  }
+  canvas.width = 36;
+  canvas.height = 36;
+  for (const [service, color] of Object.entries(pointColors)) {
+    context.clearRect(0, 0, 36, 36);
+    context.beginPath();
+    context.arc(18, 18, 15, 0, 2 * Math.PI);
+    context.fillStyle = color;
+    context.fill();
+    context.lineWidth = 3;
+    context.strokeStyle = "#fff";
+    context.stroke();
+    map.addImage(`report-point-${service}`, context.getImageData(0, 0, 36, 36), { pixelRatio: 2 });
   }
   return true;
 }
@@ -98,13 +135,14 @@ export default function VectorMap(props: Props) {
         },
       });
       instance.addLayer({
-        id: "report-points", source, type: "circle",
+        id: "report-points", source, type: "symbol",
         filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-color": ["match", ["get", "service"], "luz", "#ae5805", "agua", "#1266c5", "#19754e"],
-          "circle-opacity": ["case", ["==", ["get", "status"], "resuelto"], 0.45, 1],
-          "circle-radius": 8, "circle-stroke-width": 2, "circle-stroke-color": "#fff",
+        layout: {
+          "icon-image": ["concat", "report-point-", ["get", "service"]],
+          "icon-offset": ["array", "number", 2, ["get", "offset"]],
+          "icon-allow-overlap": true,
         },
+        paint: { "icon-opacity": ["case", ["==", ["get", "status"], "resuelto"], 0.6, 1] },
       });
       setMap(instance);
     });
@@ -122,11 +160,7 @@ export default function VectorMap(props: Props) {
     const reportsSource = map.getSource<GeoJSONSource>(source);
     reportsSource?.setData({
       type: "FeatureCollection",
-      features: reports.map((report) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [report.lon, report.lat] },
-        properties: { id: report.id, service: report.service, status: report.status ?? "activo" },
-      })),
+      features: mapFeatures(reports),
     });
     const handleClick = (event: MapMouseEvent) => {
       if (onLocationSelect) {
