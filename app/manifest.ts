@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Informa VE",
     short_name: "Informa VE",
-    description: "Reportes ciudadanos de servicios públicos en Carabobo.",
+    description: "Reportes ciudadanos de servicios públicos en Venezuela.",
     lang: "es-VE",
     start_url: "/",
     scope: "/",
