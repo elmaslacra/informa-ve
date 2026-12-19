@@ -11,6 +11,5 @@ export type Report = {
   closedAt?: string;
   durationMinutes?: number;
   status?: "activo" | "resuelto";
-  confirmationCount?: number;
   description?: string;
 };
