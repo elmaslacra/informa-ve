@@ -94,7 +94,7 @@ export default function Map({
       />
 
       <GeoJSON data={outsideVenezuela} interactive={false}
-        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.26 }} />
+        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.18 }} />
       <ZoneCenter zone={zone} onCenterChange={onCenterChange} />
       {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
