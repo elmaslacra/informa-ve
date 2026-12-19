@@ -3,6 +3,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { isInVenezuela } from "../lib/venezuelaBoundary";
 import { fetchReports } from "../lib/supabase";
 
 import ReportForm from "../components/ReportForm";
@@ -33,8 +34,9 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [filter, setFilter] = useState<Service | "todos">("todos");
-  const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.235, lon: -68.005 });
+  const [mapCenter, setMapCenter] = useState<Location>({ lat: 7.25, lon: -66.3 });
   const [zone, setZone] = useState<Zone | null>(null);
+  const [locationError, setLocationError] = useState(false);
   const [location, setLocation] = useState<Location | null>(null);
 
   useEffect(() => {
@@ -45,6 +47,12 @@ export default function Home() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
+
+  function selectLocation(point: Location) {
+    const valid = isInVenezuela(point.lat, point.lon);
+    setLocationError(!valid);
+    if (valid) setLocation(point);
+  }
 
   function updateReport(report: Report) {
     setReports((items) => items.map((item) => item.id === report.id ? report : item));
@@ -78,7 +86,7 @@ export default function Home() {
           zone={zone}
           onCenterChange={setMapCenter}
           location={panel === "new" ? location : null}
-          onLocationSelect={panel === "new" ? setLocation : undefined}
+          onLocationSelect={panel === "new" ? selectLocation : undefined}
           onReportSelect={showReport}
         />
       </div>
@@ -93,7 +101,7 @@ export default function Home() {
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
           Incidencias
         </button>
-        <button type="button" className="map-primary" onClick={() => { setLocation(null); setPanel("new"); }}>
+        <button type="button" className="map-primary" onClick={() => { setLocation(null); setLocationError(false); setPanel("new"); }}>
           + Reportar
         </button>
       </nav>
@@ -105,6 +113,7 @@ export default function Home() {
             <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
           </div>
           {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
+          {panel === "new" && locationError && <p role="alert">Selecciona un punto dentro de Venezuela.</p>}
           {panel === "new" && location && (
             <>
               <ReportForm location={location} onSubmit={addReport} />
@@ -123,7 +132,7 @@ export default function Home() {
               {filteredReports.map((report) => (
                 <button className="report-list-item" type="button" onClick={() => showReport(report)} key={report.id}>
                   <strong>{report.sector}</strong>
-                  <span>{report.municipality} · {{ luz: "Electricidad", agua: "Agua", aseo: "Aseo" }[report.service]}</span>
+                  <span>{report.municipality}, {report.state} · {{ luz: "Electricidad", agua: "Agua", aseo: "Aseo" }[report.service]}</span>
                 </button>
               ))}
             </>
