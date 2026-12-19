@@ -2,11 +2,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { outsideVenezuela } from "../lib/venezuelaBoundary";
 import type { Zone } from "./ZoneSearch";
 
 import {
   MapContainer,
   TileLayer,
+  GeoJSON,
   CircleMarker,
   Popup,
   useMapEvents,
@@ -81,8 +83,9 @@ export default function Map({
 }: MapProps) {
   return (
     <MapContainer
-      center={[10.235, -68.005]}
-      zoom={12}
+      center={[7.25, -66.3]}
+      zoom={4}
+      maxBounds={[[-85, -180], [85, 180]]}
       className="raster-map"
     >
       <TileLayer
@@ -90,6 +93,8 @@ export default function Map({
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
+      <GeoJSON data={outsideVenezuela} interactive={false}
+        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.26 }} />
       <ZoneCenter zone={zone} onCenterChange={onCenterChange} />
       {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
