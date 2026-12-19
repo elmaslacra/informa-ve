@@ -171,3 +171,58 @@ button, input, select, textarea { font: inherit; }
   .map-sheet { max-height: min(54dvh, calc(100% - 170px)); }
   .map-stage .leaflet-top { top: 80px; }
 }
+
+.zone-search {
+  position: absolute;
+  z-index: 4;
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(390px, 42%);
+}
+
+.zone-search input, .zone-results {
+  width: 100%;
+  border: 1px solid #d5e0dc;
+  border-radius: 14px;
+  background: white;
+  box-shadow: var(--shadow);
+}
+
+.zone-search input {
+  padding: 11px 14px;
+  color: #172e32;
+}
+
+.zone-results {
+  list-style: none;
+  padding: 6px;
+  margin: 5px 0 0;
+  max-height: min(45dvh, 360px);
+  overflow: auto;
+}
+
+.zone-results li + li { margin-top: 4px; }
+
+.zone-results button {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  text-align: left;
+}
+
+.zone-results span, .zone-results [role="status"] {
+  font-size: .82rem;
+  color: #496261;
+}
+
+.zone-results [role="status"] { padding: 8px; }
+
+@media (max-width: 650px) {
+  .zone-search {
+    top: 87px;
+    left: var(--edge);
+    transform: none;
+    width: calc(100% - 2 * var(--edge));
+  }
+}
