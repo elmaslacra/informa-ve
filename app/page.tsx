@@ -80,7 +80,6 @@ export default function Home() {
 
       <header className="map-header">
         <h1>Informa VE</h1>
-        <p>Carabobo</p>
       </header>
       <VenezuelaClock />
 
