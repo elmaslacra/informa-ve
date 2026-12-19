@@ -4,6 +4,7 @@ export type Report = {
   id: string;
   sector: string;
   municipality: string;
+  state: string;
   lat: number;
   lon: number;
   service: Service;
