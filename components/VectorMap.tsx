@@ -91,8 +91,8 @@ export default function VectorMap(props: Props) {
       instance = new LibreMap({
         container: container.current,
         style: "https://tiles.openfreemap.org/styles/liberty",
-        center: [-66.3, 7.25],
-        zoom: 4,
+        center: [-66.9036, 10.4806],
+        zoom: 12,
         dragRotate: false,
         pitchWithRotate: false,
         maxPitch: 0,
@@ -114,7 +114,7 @@ export default function VectorMap(props: Props) {
       instance.addSource("outside-venezuela", { type: "geojson", data: outsideVenezuela });
       instance.addLayer({
         id: "outside-venezuela", source: "outside-venezuela", type: "fill",
-        paint: { "fill-color": "#172b43", "fill-opacity": 0.18 },
+        paint: { "fill-color": "#172b43", "fill-opacity": 0.1 },
       });
       instance.addSource(source, {
         type: "geojson", data: { type: "FeatureCollection", features: [] },
