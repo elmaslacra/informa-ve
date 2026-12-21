@@ -9,6 +9,12 @@ function error(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
+function validLocalTime(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 16) === value;
+}
+
 export async function POST(request: Request) {
   if (
     request.headers.get("sec-fetch-site") === "cross-site" ||
@@ -70,8 +76,14 @@ export async function POST(request: Request) {
 
   if (body.action === "confirm") {
     operation = "confirm_restoration";
+    if (body.restorationTime !== undefined && !validLocalTime(body.restorationTime)) {
+      return error("Indica una fecha y hora válidas para el restablecimiento.", 400);
+    }
+    parameters.p_restoration_time = body.restorationTime ?? null;
+  } else if (body.action === "corroborate") {
+    operation = "corroborate_outage";
   } else if (body.action === "report") {
-    const { sector, service, lat, lon, description, title } = body;
+    const { sector, service, lat, lon, description, title, outageTime } = body;
     if (
       typeof sector !== "string" || !sector.trim() || sector.trim().length > 100 ||
       typeof service !== "string" || !serviceKeys.has(service) ||
@@ -82,6 +94,9 @@ export async function POST(request: Request) {
     if (service === "otra" && (typeof title !== "string" || !title.trim() || title.trim().length > 100)) {
       return error("Escribe un título de hasta 100 caracteres para la denuncia.", 400);
     }
+    if (outageTime !== undefined && (service !== "luz" || !validLocalTime(outageTime))) {
+      return error("Indica una fecha y hora válidas para el corte de luz.", 400);
+    }
     const area = municipalityAt(lat, lon);
     if (!area) return error("Selecciona un punto dentro de un municipio de Venezuela.", 422);
     operation = "submit_national_incidence";
@@ -90,6 +105,7 @@ export async function POST(request: Request) {
       p_service: service, p_municipality: area.municipality, p_state: area.state, p_sector: sector,
       p_lat: lat, p_lon: lon, p_description: description,
       p_title: service === "otra" ? title : null,
+      p_outage_time: outageTime ?? null,
     };
   } else {
     return error("Acción inválida.", 400);
@@ -108,9 +124,11 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(8000),
     });
     if (response.status === 429) return error("Alcanzaste el límite temporal de participación.", 429);
-    if (response.status === 404 && body.action === "confirm") {
+    if (response.status === 404 || response.status === 409 || response.status === 422) {
       const detail = await response.json();
       if (detail.code === "PT404") return error("La incidencia ya no está disponible.", 404);
+      if (detail.code === "PT409") return error("Puedes corroborar un corte abierto que haya reportado otro navegador.", 409);
+      if (detail.code === "PT422") return error("Revisa la fecha y hora del corte o del restablecimiento.", 422);
     }
     if (!response.ok) return error("No se pudo guardar tu participación. Intenta de nuevo.", 502);
     const report = await response.json();
@@ -134,7 +152,7 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return error("La consulta aún no está habilitada.", 503);
@@ -143,6 +161,9 @@ export async function GET() {
     endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,title,description,created_at,status,closed_at");
     endpoint.searchParams.set("order", "created_at.desc,id.desc");
     endpoint.searchParams.set("limit", "500");
+    if (new URL(request.url).searchParams.get("estado") === "activo") {
+      endpoint.searchParams.set("status", "eq.activo");
+    }
     const upstream = await fetch(endpoint, {
       headers: { apikey: key },
       cache: "no-store",

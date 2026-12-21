@@ -8,20 +8,22 @@ La caja Hora de Venezuela muestra la fecha completa y la hora en formato de 24 h
 
 ## Consultar incidencias
 
-Pulsa **Incidencias**. Elige Todos, Electricidad, Agua, Aseo urbano, Gas u Otra incidencia. **Abiertas** muestra los reportes activos. **Historial** muestra los resueltos con sus fechas. En áreas con muchos marcadores, toca un grupo para acercarte. El detalle muestra el municipio, el servicio y el estado. Las incidencias cerradas incluyen la duración. La consulta recupera hasta 500 reportes recientes y el historial completo permanece en la base.
+Pulsa **Incidencias** para consultar los reportes activos. Puedes filtrar por Electricidad, Agua, Aseo urbano, Gas u Otra incidencia. En áreas con muchos marcadores, toca un grupo para acercarte. El detalle muestra el municipio, el servicio y el estado.
+
+Pulsa **Historial** junto a **Incidencias** para abrir la página de reportes resueltos. En los cortes de luz verás el lugar, la fecha y hora del corte y del regreso según los usuarios, y cuántos navegadores corroboraron que faltaba el servicio. Cada navegador aporta una corroboración al mismo corte. El reporte inicial se registra por su cuenta. Si nadie facilitó alguna de las horas, se muestra la hora de publicación o de confirmación, según corresponda.
 
 ## Publicar una incidencia
 
 1. Pulsa **+ Reportar** y marca un punto aproximado de la zona afectada. El estado y el municipio se completan automáticamente. Toca otro punto del mapa si quieres cambiar la ubicación.
 2. En **Servicio afectado**, elige Electricidad, Agua, Aseo urbano, Gas u Otra incidencia. Al elegir **Otra incidencia** se abre el campo **Denuncia**, donde debes escribir el título.
-3. Escribe el **Sector** y añade una descripción breve si ayuda.
+3. Escribe el **Sector** y añade una descripción breve si ayuda. Si reportas electricidad y sabes cuándo se fue la luz, puedes indicar la fecha y hora aproximadas de Venezuela.
 4. Pulsa **Publicar incidencia** para enviar un reporte de servicio. Si elegiste **Otra incidencia**, pulsa **Enviar denuncia**. Verás un aviso de recepción y la denuncia quedará pendiente de revisión antes de aparecer en el mapa.
 
 Ejemplo de descripción para un entorno de pruebas: «PRUEBA. El suministro dejó de funcionar en dos calles del sector». Usa solo el entorno aislado para datos ficticios. En reportes reales, evita publicar nombres, teléfonos, direcciones exactas y cualquier referencia que identifique a una persona.
 
 ## Confirmar que volvió el servicio
 
-En una tarjeta abierta, pulsa Confirmar restablecimiento cuando puedas confirmar que volvió el servicio. Se necesitan tres identificadores de navegador distintos. Repetir desde el mismo identificador no suma votos. El contador representa participación comunitaria y los reportes siguen siendo aportes ciudadanos.
+En un corte abierto de electricidad, pulsa **Corroborar que no hay luz** si puedes confirmar el corte que reportó otro navegador. Cuando vuelva el servicio, usa **Confirmar restablecimiento**. Puedes indicar cuándo volvió la luz. La incidencia se cierra con tres confirmaciones desde navegadores distintos. El historial usa la hora central entre las horas de regreso aportadas, o la menor si hay dos.
 
 ## Privacidad e instalación
 

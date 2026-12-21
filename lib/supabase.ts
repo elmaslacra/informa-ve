@@ -8,7 +8,7 @@ type ReportRow = Omit<Report, "hour" | "description" | "title"> & {
 };
 
 export async function fetchReports(signal?: AbortSignal): Promise<Report[]> {
-  const response = await fetch("/api/incidencias", {
+  const response = await fetch("/api/incidencias?estado=activo", {
     cache: "no-store",
     signal,
   });
@@ -22,13 +22,21 @@ const dateTime = new Intl.DateTimeFormat("es-VE", {
   timeZone: "America/Caracas", dateStyle: "medium", timeStyle: "short", hourCycle: "h23",
 });
 
+export function formatReportDateTime(timestamp: string): string {
+  return dateTime.format(new Date(timestamp));
+}
+
+export function formatReportDuration(minutes: number): string {
+  return minutes === 0 ? "menos de un minuto" : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
 export function toReport({ created_at, closed_at, description, title, ...row }: ReportRow): Report {
   return ({
     ...row,
     description: description ?? undefined,
     title: title ?? undefined,
-    hour: dateTime.format(new Date(created_at)),
-    closedAt: closed_at ? dateTime.format(new Date(closed_at)) : undefined,
+    hour: formatReportDateTime(created_at),
+    closedAt: closed_at ? formatReportDateTime(closed_at) : undefined,
     durationMinutes: closed_at ? Math.max(0, Math.floor((Date.parse(closed_at) - Date.parse(created_at)) / 60000)) : undefined,
   });
 }

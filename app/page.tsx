@@ -2,6 +2,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchReports } from "../lib/supabase";
 
@@ -31,7 +32,6 @@ export default function Home() {
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [history, setHistory] = useState(false);
   const [filter, setFilter] = useState<Service | "todos">("todos");
   const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.4806, lon: -66.9036 });
   const [zone, setZone] = useState<Zone | null>(null);
@@ -62,15 +62,12 @@ export default function Home() {
       return;
     }
     setReports((items) => [report, ...items.filter((item) => item.id !== report.id)]);
-    setHistory(false);
     setFilter("todos");
     showReport(report);
   }
 
-  const filteredReports = reports.filter((report) =>
-    (filter === "todos" || report.service === filter) &&
-    (history ? report.status === "resuelto" : report.status !== "resuelto")
-  );
+  const activeReports = reports.filter((report) => report.status !== "resuelto");
+  const filteredReports = activeReports.filter((report) => filter === "todos" || report.service === filter);
   const selected = reports.find((report) => report.id === selectedId);
   const choosingLocation = panel === "new" && !location;
 
@@ -91,12 +88,13 @@ export default function Home() {
         <h1>Informa VE</h1>
       </header>
       <VenezuelaClock />
-      <ZoneSearch reports={reports} center={mapCenter} onSelect={setZone} />
+      <ZoneSearch reports={activeReports} center={mapCenter} onSelect={setZone} />
 
       <nav className="map-actions" aria-label="Acciones del mapa">
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
           Incidencias
         </button>
+        <Link href="/historial" prefetch={false}>Historial</Link>
         <button type="button" className="map-primary" onClick={() => { setLocation(null); setPanel("new"); }}>
           + Reportar
         </button>
@@ -115,10 +113,6 @@ export default function Home() {
           )}
           {panel === "reports" && (
             <>
-              <div className="filters" aria-label="Estado de las incidencias">
-                <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Abiertas</button>
-                <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Historial</button>
-              </div>
               <ServiceFilters filter={filter} onChange={setFilter} />
               {loading && <p role="status">Cargando incidencias…</p>}
               {error && <p role="alert">No se pudieron cargar las incidencias. Recarga la página.</p>}

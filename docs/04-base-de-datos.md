@@ -2,13 +2,15 @@
 
 ## Modelo
 
-PostgreSQL conserva datos, reglas y transacciones. Supabase aloja PostgreSQL y publica una API. La tabla public.reports usa UUID, municipio y sector como texto, servicio restringido a luz, agua o aseo, latitud y longitud, descripción opcional y marcas de tiempo con zona. status admite activo y resuelto. closed_at conserva el cierre, confirmation_count guarda entre cero y tres confirmaciones y hidden_at controla la visibilidad tras moderar.
+PostgreSQL conserva datos, reglas y transacciones. Supabase aloja PostgreSQL y publica una API. La tabla `public.reports` usa UUID, ubicación, texto de la incidencia y un servicio entre electricidad, agua, aseo urbano, gas y otras incidencias. `status` admite activo y resuelto. `closed_at` conserva el momento en que se confirmó el cierre, `confirmation_count` guarda hasta tres confirmaciones de restablecimiento y `hidden_at` controla la visibilidad tras moderar.
+
+Para electricidad, `outage_at` guarda la hora aportada por quien reportó el corte y `restored_at` se calcula con la mediana discreta de las horas de regreso aportadas en el cierre. `outage_corroborations` cuenta navegadores distintos que corroboraron el corte que reportó otro navegador. Las incidencias que ya estaban archivadas al aplicar la migración quedan con el recuento vacío. La página de historial consulta únicamente incidencias resueltas y visibles y muestra el total de corroboraciones del corte en esas filas.
 
 informa_private.participation guarda la representación derivada del navegador, la acción, el reporte y la fecha. Su clave compuesta impide duplicar un voto. informa_private.moderation_log guarda el identificador de incidencia, la acción, el motivo y la fecha. El esquema privado y sus tablas quedan fuera de las consultas públicas. Los reportes ocultos se excluyen por RLS.
 
 ## Escritura y concurrencia
 
-submit_incidence serializa solicitudes del mismo identificador derivado, detecta el reintento con el mismo UUID y aplica un máximo de cinco publicaciones por hora. confirm_restoration bloquea la fila del reporte, comprueba el voto compuesto y registra el cierre en la tercera confirmación. Los identificadores adicionales no incrementan el contador de una incidencia resuelta. El reloj de PostgreSQL registra el momento. moderate_incidence registra la acción y su auditoría en una transacción. Estas funciones requieren service_role.
+`submit_national_incidence` serializa solicitudes del mismo identificador derivado, detecta el reintento con el mismo UUID y aplica un máximo de cinco publicaciones por hora. `corroborate_outage` bloquea la fila del corte y registra una corroboración por navegador mientras siga abierto. `confirm_restoration` bloquea la fila, comprueba el voto compuesto y registra el cierre en la tercera confirmación. Los identificadores adicionales no incrementan el contador de una incidencia resuelta. Las horas aportadas se interpretan en `America/Caracas`. `moderate_incidence` registra la acción y su auditoría en una transacción. Estas funciones requieren `service_role`.
 
 ```mermaid
 flowchart TD
@@ -23,7 +25,7 @@ flowchart TD
 
 ## Instalación, consultas y recuperación
 
-En una base vacía, aplica primero supabase/bootstrap/reports_baseline.sql y después las migraciones ordenadas por fecha. En una existente, revisa el historial y aplica solo las que falten. Las dos ampliaciones están aplicadas en Informa VE Pruebas; en la base principal se aplicó anteriormente la del ciclo de vida.
+En una base vacía, aplica primero `supabase/bootstrap/reports_baseline.sql` y después las migraciones ordenadas por fecha. En una existente, revisa el historial y aplica solo las que falten.
 
 ```sql
 select service, status, count(*) from public.reports

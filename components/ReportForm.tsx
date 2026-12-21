@@ -72,9 +72,11 @@ export default function ReportForm({
     setPending(true);
     setError("");
     try {
+      const outageTime = new FormData(event.currentTarget).get("outage-time");
       const report = await participate({
         action: "report", id, sector, description, ...location, service,
         ...(isComplaint ? { title } : {}),
+        ...(outageTime ? { outageTime } : {}),
       });
       setRequest(null);
       setSector("");
@@ -121,6 +123,14 @@ export default function ReportForm({
         maxLength={100}
         required
       />
+
+      {service === "luz" && (
+        <>
+          <label htmlFor="outage-time">¿Cuándo se fue la luz? (opcional)</label>
+          <input type="datetime-local" id="outage-time" name="outage-time" aria-describedby="outage-time-help" />
+          <p id="outage-time-help">Indica la fecha y hora aproximadas de Venezuela.</p>
+        </>
+      )}
 
       <label htmlFor="description">Descripción</label>
       <textarea
