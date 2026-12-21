@@ -34,7 +34,7 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [filter, setFilter] = useState<Service | "todos">("todos");
-  const [mapCenter, setMapCenter] = useState<Location>({ lat: 7.25, lon: -66.3 });
+  const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.4806, lon: -66.9036 });
   const [zone, setZone] = useState<Zone | null>(null);
   const [locationError, setLocationError] = useState(false);
   const [location, setLocation] = useState<Location | null>(null);
