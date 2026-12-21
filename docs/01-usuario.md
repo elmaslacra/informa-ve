@@ -10,7 +10,7 @@ La caja Hora de Venezuela muestra la fecha completa y la hora en formato de 24 h
 
 Pulsa **Incidencias** para consultar los reportes activos. Puedes filtrar por Electricidad, Agua, Aseo urbano, Gas u Otra incidencia. En áreas con muchos marcadores, toca un grupo para acercarte. El detalle muestra el municipio, el servicio y el estado.
 
-Pulsa **Historial** junto a **Incidencias** para abrir la página de reportes resueltos. En los cortes de luz verás el lugar, la fecha y hora del corte y del regreso según los usuarios, y cuántos navegadores corroboraron que faltaba el servicio. Cada navegador aporta una corroboración al mismo corte. El reporte inicial se registra por su cuenta. Si nadie facilitó alguna de las horas, se muestra la hora de publicación o de confirmación, según corresponda.
+Pulsa **Historial** en la parte superior derecha del mapa para abrir la página de reportes resueltos. En los cortes de luz verás el lugar, la fecha y hora del corte y del regreso según los usuarios, y cuántos navegadores corroboraron que faltaba el servicio. Cada navegador aporta una corroboración al mismo corte. El reporte inicial se registra por su cuenta. Si nadie facilitó alguna de las horas, se muestra la hora de publicación o de confirmación, según corresponda.
 
 ## Publicar una incidencia
 

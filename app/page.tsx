@@ -94,11 +94,11 @@ export default function Home() {
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
           Incidencias
         </button>
-        <Link href="/historial" prefetch={false}>Historial</Link>
         <button type="button" className="map-primary" onClick={() => { setLocation(null); setPanel("new"); }}>
           + Reportar
         </button>
       </nav>
+      <Link className="map-history" href="/historial" prefetch={false}>Historial</Link>
 
       {panel && (
         <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>

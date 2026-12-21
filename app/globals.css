@@ -87,7 +87,7 @@ button, input, select, textarea { font: inherit; }
 }
 
 .map-shell button:not(.maplibregl-ctrl button, .maplibregl-marker),
-.map-actions a {
+.map-history {
   border: 1px solid #d5e0dc;
   border-radius: 10px;
   background: white;
@@ -96,7 +96,14 @@ button, input, select, textarea { font: inherit; }
   cursor: pointer;
 }
 
-.map-actions a { display: flex; align-items: center; text-decoration: none; }
+.map-history {
+  position: absolute;
+  top: 87px;
+  right: var(--edge);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+}
+
 .map-shell :is(.map-primary, .report-form button, button[aria-pressed="true"]):not(.maplibregl-ctrl button, .maplibregl-marker) {
   color: white;
   border-color: #185959;
@@ -168,6 +175,7 @@ button, input, select, textarea { font: inherit; }
   .map-header { padding: 7px 10px; }
   .venezuela-clock { max-width: 54%; }
   .map-actions { top: auto; bottom: calc(49px + env(safe-area-inset-bottom)); }
+  .map-history { top: 140px; }
   .map-sheet, .map-instruction {
     top: auto;
     bottom: calc(103px + env(safe-area-inset-bottom));
