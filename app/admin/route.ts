@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 type Report = {
   id: string; sector: string; municipality: string; state: string; service: string;
   confirmation_count: number;
+  title: string | null;
   description: string | null; status: string; hidden_at: string | null; created_at: string;
 };
 type Audit = { report_id: string; action: string; reason: string; changed_at: string };
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
   if (denied) return denied;
   try {
     const [response, log] = await Promise.all([
-      database("reports?select=id,sector,municipality,state,service,description,status,hidden_at,created_at,confirmation_count&order=created_at.desc&limit=250"),
+      database("reports?select=id,sector,municipality,state,service,title,description,status,hidden_at,created_at,confirmation_count&order=created_at.desc&limit=250"),
       database("rpc/read_moderation_log", {}),
     ]);
     if (!response.ok || !log.ok) throw new Error("Consulta rechazada");
@@ -78,10 +79,11 @@ export async function GET(request: Request) {
     }
     const visible = rows.filter((row) =>
       !state || (state === "ocultas" && row.hidden_at) ||
+      (state === "denuncias" && row.service === "otra" && row.hidden_at) ||
       (!row.hidden_at && row.status === state) ||
       (state === "duplicadas" && !row.hidden_at && row.status === "activo" && (counts.get(group(row)) ?? 0) > 1)
     );
-    const cards = visible.map((r) => `<article><h2>${escape(r.sector)}</h2>
+    const cards = visible.map((r) => `<article><h2>${escape(r.title ?? r.sector)}</h2>
       <p>${escape(r.municipality)}, ${escape(r.state)} · ${escape(r.service)} · ${r.hidden_at ? "Oculta" : r.status === "activo" ? "Abierta" : "Resuelta"}</p>
       ${(counts.get(group(r)) ?? 0) > 1 && r.status === "activo" && !r.hidden_at ? "<p>Posible duplicado por municipio, sector y servicio.</p>" : ""}
       <p>Confirmaciones: ${r.confirmation_count}/3</p>
@@ -90,9 +92,9 @@ export async function GET(request: Request) {
       <label>Descripción <textarea name="description" maxlength="500">${escape(r.description ?? "")}</textarea></label>
       <label>Motivo <input name="reason" required maxlength="300"></label>
       <button name="action" value="edit">Guardar corrección</button>
-      <button name="action" value="${r.hidden_at ? "restore" : "hide"}">${r.hidden_at ? "Restaurar" : "Ocultar"}</button></form></article>`).join("");
+      <button name="action" value="${r.hidden_at ? "restore" : "hide"}">${r.hidden_at ? (r.service === "otra" ? "Publicar denuncia" : "Restaurar") : "Ocultar"}</button></form></article>`).join("");
     return page(`<section><p>Últimas ${rows.length} incidencias · ${rows.filter((r) => r.status === "activo" && !r.hidden_at).length} abiertas visibles · ${rows.filter((r) => r.hidden_at).length} ocultas</p>
-      <nav><a href="/admin">Todas</a> · <a href="?estado=activo">Abiertas</a> · <a href="?estado=resuelto">Resueltas</a> · <a href="?estado=ocultas">Ocultas</a> · <a href="?estado=duplicadas">Posibles duplicados</a></nav></section>
+      <nav><a href="/admin">Todas</a> · <a href="?estado=activo">Abiertas</a> · <a href="?estado=resuelto">Resueltas</a> · <a href="?estado=ocultas">Ocultas</a> · <a href="?estado=denuncias">Denuncias por revisar</a> · <a href="?estado=duplicadas">Posibles duplicados</a></nav></section>
       ${cards || "<p>Sin incidencias para este filtro.</p>"}
       <section><h2>Últimas acciones</h2><ul>${audit.map((entry) => `<li>${escape(entry.changed_at)} · ${escape(entry.action)} · ${escape(entry.report_id)} · ${escape(entry.reason)}</li>`).join("")}</ul></section>`);
   } catch {

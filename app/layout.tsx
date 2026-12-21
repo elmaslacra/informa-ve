@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Informa VE" },
   icons: { apple: "/pwa-icon?size=192" },
-  description: "Mapa ciudadano de electricidad, agua y aseo urbano.",
+  description: "Mapa ciudadano de electricidad, agua, aseo urbano, gas y otras incidencias.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

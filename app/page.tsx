@@ -12,7 +12,7 @@ import ServiceFilters from "../components/ServiceFilters";
 import ZoneSearch, { type Zone } from "../components/ZoneSearch";
 import VenezuelaClock from "../components/VenezuelaClock";
 
-import type { Report, Service } from "../types/report";
+import { serviceDetails, type Report, type Service } from "../types/report";
 
 const Map = dynamic(
   () => import("../components/VectorMap"),
@@ -23,7 +23,8 @@ const Map = dynamic(
 );
 
 
-type Panel = "reports" | "new" | "detail";
+type Panel = "reports" | "new" | "detail" | "submitted";
+type ReportMode = "servicio" | "denuncia";
 type Location = { lat: number; lon: number };
 
 export default function Home() {
@@ -31,6 +32,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [reportMode, setReportMode] = useState<ReportMode>("servicio");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [filter, setFilter] = useState<Service | "todos">("todos");
@@ -64,8 +66,12 @@ export default function Home() {
   }
 
   function addReport(report: Report) {
-    setReports((items) => [report, ...items.filter((item) => item.id !== report.id)]);
     setLocation(null);
+    if (report.pendingReview) {
+      setPanel("submitted");
+      return;
+    }
+    setReports((items) => [report, ...items.filter((item) => item.id !== report.id)]);
     setHistory(false);
     setFilter("todos");
     showReport(report);
@@ -101,7 +107,7 @@ export default function Home() {
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
           Incidencias
         </button>
-        <button type="button" className="map-primary" onClick={() => { setLocation(null); setLocationError(false); setPanel("new"); }}>
+        <button type="button" className="map-primary" onClick={() => { setLocation(null); setLocationError(false); setReportMode("servicio"); setPanel("new"); }}>
           + Reportar
         </button>
       </nav>
@@ -109,15 +115,19 @@ export default function Home() {
       {panel && (
         <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>
           <div className="map-sheet-heading">
-            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? "Nuevo reporte" : panel === "detail" ? "Detalle de incidencia" : "Incidencias"}</h2>
+            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? (reportMode === "denuncia" ? "Otra incidencia" : "Nuevo reporte") : panel === "detail" ? "Detalle de incidencia" : panel === "submitted" ? "Denuncia recibida" : "Incidencias"}</h2>
             <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
           </div>
           {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
+          {panel === "new" && (
+            <button type="button" className="report-mode" onClick={() => setReportMode(reportMode === "servicio" ? "denuncia" : "servicio")}>
+              {reportMode === "servicio" ? "Reportar otra incidencia" : "Reportar un servicio"}
+            </button>
+          )}
+          {panel === "submitted" && <p role="status">Tu denuncia quedó pendiente de revisión.</p>}
           {panel === "new" && locationError && <p role="alert">Selecciona un punto dentro de Venezuela.</p>}
           {panel === "new" && location && (
-            <>
-              <ReportForm location={location} onSubmit={addReport} />
-            </>
+            <ReportForm key={reportMode} mode={reportMode} location={location} onSubmit={addReport} />
           )}
           {panel === "reports" && (
             <>
@@ -131,8 +141,8 @@ export default function Home() {
               {!loading && !error && !filteredReports.length && <p>No hay incidencias en esta vista.</p>}
               {filteredReports.map((report) => (
                 <button className="report-list-item" type="button" onClick={() => showReport(report)} key={report.id}>
-                  <strong>{report.sector}</strong>
-                  <span>{report.municipality}, {report.state} · {{ luz: "Electricidad", agua: "Agua", aseo: "Aseo" }[report.service]}</span>
+                  <strong>{report.title ?? report.sector}</strong>
+                  <span>{report.municipality}, {report.state} · {serviceDetails[report.service].label}</span>
                 </button>
               ))}
             </>

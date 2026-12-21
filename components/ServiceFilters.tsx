@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { Service } from "../types/report";
+import { services, serviceDetails, type Service } from "../types/report";
 
 type Filter = Service | "todos";
 
@@ -12,9 +12,7 @@ type Props = {
 
 const filters: { value: Filter; label: string }[] = [
   { value: "todos", label: "Todos" },
-  { value: "luz", label: "Electricidad" },
-  { value: "agua", label: "Agua" },
-  { value: "aseo", label: "Aseo" },
+  ...services.map((value) => ({ value, label: serviceDetails[value].label })),
 ];
 
 export default function ServiceFilters({

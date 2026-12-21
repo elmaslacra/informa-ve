@@ -15,7 +15,7 @@ import {
   useMap,
 } from "react-leaflet";
 
-import type { Report, Service } from "../types/report";
+import { serviceDetails, type Report } from "../types/report";
 import "leaflet/dist/leaflet.css";
 
 type Location = {
@@ -32,11 +32,6 @@ type MapProps = {
   onReportSelect: (report: Report) => void;
 };
 
-const colors: Record<Service, string> = {
-  luz: "#EAB308",
-  agua: "#2563EB",
-  aseo: "#16A34A",
-};
 
 function LocationSelector({
   onSelect,
@@ -140,8 +135,8 @@ export default function Map({
           center={[report.lat, report.lon]}
           radius={10}
           pathOptions={{
-            color: colors[report.service],
-            fillColor: colors[report.service],
+            color: serviceDetails[report.service].color,
+            fillColor: serviceDetails[report.service].color,
             fillOpacity: report.status === "resuelto" ? 0.25 : 0.85,
           }}
         >

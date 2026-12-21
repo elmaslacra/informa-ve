@@ -5,18 +5,22 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { municipalities, states } from "../lib/venezuelaPlaces";
 import { participate } from "../lib/supabase";
-import type { Report, Service } from "../types/report";
+import { serviceDetails, utilityServices, type Report, type Service } from "../types/report";
 
 type Props = {
   onSubmit: (report: Report) => void;
   location: { lat: number; lon: number } | null;
+  mode: "servicio" | "denuncia";
 };
 
 export default function ReportForm({
   onSubmit,
   location,
+  mode,
 }: Props) {
+  const isComplaint = mode === "denuncia";
   const [service, setService] = useState<Service>("luz");
+  const [title, setTitle] = useState("");
   const [sector, setSector] = useState("");
   const [state, setState] = useState("");
   const [municipality, setMunicipality] = useState("");
@@ -28,7 +32,7 @@ export default function ReportForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!location || !state || !municipality || !sector.trim() || pending) return;
+    if (!location || !state || !municipality || !sector.trim() || (isComplaint && !title.trim()) || pending) return;
 
     const id = requestId ?? crypto.randomUUID();
     setRequestId(id);
@@ -36,10 +40,13 @@ export default function ReportForm({
     setError("");
     try {
       const report = await participate({
-        action: "report", id, sector, state, municipality, service, description, ...location,
+        action: "report", id, sector, state, municipality, description, ...location,
+        service: isComplaint ? "otra" : service,
+        ...(isComplaint ? { title } : {}),
       });
       setRequestId(null);
       setSector("");
+      setTitle("");
       setDescription("");
       onSubmit(report);
     } catch (issue) {
@@ -51,18 +58,20 @@ export default function ReportForm({
 
   return (
     <form className="report-form" onSubmit={handleSubmit} onChange={() => setRequestId(null)}>
-      <h2>Reportar incidencia</h2>
-
-      <label htmlFor="service">Servicio afectado</label>
-      <select
-        id="service"
-        value={service}
-        onChange={(e) => setService(e.target.value as Service)}
-      >
-        <option value="luz">Electricidad</option>
-        <option value="agua">Agua</option>
-        <option value="aseo">Aseo urbano</option>
-      </select>
+      {isComplaint ? (
+        <>
+          <label htmlFor="complaint-title">Denuncia</label>
+          <input id="complaint-title" value={title} onChange={(event) => setTitle(event.target.value)}
+            placeholder="Título de la denuncia" maxLength={100} required />
+        </>
+      ) : (
+        <>
+          <label htmlFor="service">Servicio afectado</label>
+          <select id="service" value={service} onChange={(event) => setService(event.target.value as Service)}>
+            {utilityServices.map((key) => <option value={key} key={key}>{serviceDetails[key].label}</option>)}
+          </select>
+        </>
+      )}
 
       <label htmlFor="state">Estado o Distrito Capital</label>
       <select id="state" required value={state} onChange={(event) => {
@@ -112,9 +121,10 @@ export default function ReportForm({
           : "Selecciona la zona afectada en el mapa"}
       </p>
 
+      {isComplaint && <p>Tu denuncia se revisará antes de aparecer en el mapa.</p>}
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={pending || !location || !state || !municipality || !sector.trim()}>
-        {pending ? "Publicando…" : "Publicar incidencia"}
+      <button type="submit" disabled={pending || !location || !state || !municipality || !sector.trim() || (isComplaint && !title.trim())}>
+        {pending ? "Enviando…" : isComplaint ? "Enviar denuncia" : "Publicar incidencia"}
       </button>
     </form>
   );

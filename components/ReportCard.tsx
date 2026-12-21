@@ -1,13 +1,7 @@
 
 import { useState } from "react";
 import { participate } from "../lib/supabase";
-import type { Report } from "../types/report";
-
-const services = {
-  luz: "⚡ Electricidad",
-  agua: "💧 Agua",
-  aseo: "🗑️ Aseo urbano",
-};
+import { serviceDetails, type Report } from "../types/report";
 
 export default function ReportCard({
   report,
@@ -35,9 +29,10 @@ export default function ReportCard({
 
   return (
     <article>
-      <h3>{report.sector}</h3>
+      <h3>{report.title ?? report.sector}</h3>
+      {report.title && <p>Sector: {report.sector}</p>}
       <p>{report.municipality}, {report.state}</p>
-      <p>{services[report.service]}</p>
+      <p>{serviceDetails[report.service].icon} {serviceDetails[report.service].label}</p>
       <p>Apertura: {report.hour}</p>
       <p><strong>Estado:</strong> {report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
       {report.closedAt && <p>Cierre: {report.closedAt}</p>}

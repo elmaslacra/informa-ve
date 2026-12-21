@@ -1,9 +1,10 @@
 import type { Report } from "../types/report";
 
-type ReportRow = Omit<Report, "hour" | "description"> & {
+type ReportRow = Omit<Report, "hour" | "description" | "title"> & {
   created_at: string;
   closed_at?: string | null;
   description: string | null;
+  title?: string | null;
 };
 
 export async function fetchReports(signal?: AbortSignal): Promise<Report[]> {
@@ -21,10 +22,11 @@ const dateTime = new Intl.DateTimeFormat("es-VE", {
   timeZone: "America/Caracas", dateStyle: "medium", timeStyle: "short", hourCycle: "h23",
 });
 
-export function toReport({ created_at, closed_at, description, ...row }: ReportRow): Report {
+export function toReport({ created_at, closed_at, description, title, ...row }: ReportRow): Report {
   return ({
     ...row,
     description: description ?? undefined,
+    title: title ?? undefined,
     hour: dateTime.format(new Date(created_at)),
     closedAt: closed_at ? dateTime.format(new Date(closed_at)) : undefined,
     durationMinutes: closed_at ? Math.max(0, Math.floor((Date.parse(closed_at) - Date.parse(created_at)) / 60000)) : undefined,

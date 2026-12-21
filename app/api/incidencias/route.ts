@@ -1,9 +1,10 @@
 import { createHmac } from "node:crypto";
 import { municipalities } from "../../../lib/venezuelaPlaces";
 import { isInVenezuela } from "../../../lib/venezuelaBoundary";
+import { services } from "../../../types/report";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const services = new Set(["luz", "agua", "aseo"]);
+const serviceKeys = new Set<string>(services);
 const municipalityKeys = new Set(municipalities.map(([municipality, state]) => `${state}|${municipality}`));
 
 function error(message: string, status: number) {
@@ -66,22 +67,26 @@ export async function POST(request: Request) {
   if (body.action === "confirm") {
     operation = "confirm_restoration";
   } else if (body.action === "report") {
-    const { sector, municipality, state, service, lat, lon, description } = body;
+    const { sector, municipality, state, service, lat, lon, description, title } = body;
     if (
       typeof sector !== "string" || !sector.trim() || sector.trim().length > 100 ||
       typeof state !== "string" || typeof municipality !== "string" ||
       !municipalityKeys.has(`${state}|${municipality}`) ||
-      typeof service !== "string" || !services.has(service) ||
+      typeof service !== "string" || !serviceKeys.has(service) ||
       typeof lat !== "number" || typeof lon !== "number" || !isInVenezuela(lat, lon) ||
       typeof description !== "string" || description.trim().length > 500
     ) {
       return error("Revisa los datos y selecciona la zona afectada en Venezuela.", 400);
+    }
+    if (service === "otra" && (typeof title !== "string" || !title.trim() || title.trim().length > 100)) {
+      return error("Escribe un título de hasta 100 caracteres para la denuncia.", 400);
     }
     operation = "submit_national_incidence";
     parameters = {
       ...parameters,
       p_service: service, p_municipality: municipality, p_state: state, p_sector: sector,
       p_lat: lat, p_lon: lon, p_description: description,
+      p_title: service === "otra" ? title : null,
     };
   } else {
     return error("Acción inválida.", 400);
@@ -115,6 +120,8 @@ export async function POST(request: Request) {
       lat: report.lat,
       lon: report.lon,
       description: report.description,
+      title: report.title,
+      pendingReview: report.service === "otra" && report.hidden_at !== null,
       created_at: report.created_at,
       status: report.status,
       closed_at: report.closed_at,
@@ -130,7 +137,7 @@ export async function GET() {
   if (!url || !key) return error("La consulta aún no está habilitada.", 503);
   try {
     const endpoint = new URL("/rest/v1/reports", url);
-    endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,description,created_at,status,closed_at");
+    endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,title,description,created_at,status,closed_at");
     endpoint.searchParams.set("order", "created_at.desc,id.desc");
     endpoint.searchParams.set("limit", "500");
     const upstream = await fetch(endpoint, {

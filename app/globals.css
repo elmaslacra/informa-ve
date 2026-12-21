@@ -146,7 +146,7 @@ button, input, select, textarea { font: inherit; }
 .map-sheet article { padding: 6px 0; }
 
 .report-form { display: grid; gap: 8px; }
-.report-form h2 { display: none; }
+.report-mode { margin: 8px 0 12px; }
 .report-form :is(input,select,textarea) {
   width: 100%;
   padding: 9px;

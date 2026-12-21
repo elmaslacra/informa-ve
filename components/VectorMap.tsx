@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Map as LibreMap, NavigationControl, Marker, LngLat, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Report } from "../types/report";
+import { services, serviceDetails, type Report } from "../types/report";
 import type { Zone } from "./ZoneSearch";
 import { constrainMapCenter, nationalMapView, outsideVenezuela } from "../lib/venezuelaBoundary";
 import RasterMap from "./Map";
@@ -19,8 +19,7 @@ type Props = {
 };
 
 const source = "incidencias";
-const serviceIcons = ["⚡", "💧", "🗑️"];
-const pointColors = { luz: "#ae5805", agua: "#1266c5", aseo: "#19754e" };
+const serviceIcons = services.map((service) => serviceDetails[service].icon);
 
 function mapFeatures(reports: Report[]) {
   const groups = new Map<string, Report[]>();
@@ -50,7 +49,7 @@ function addClusterIcons(map: LibreMap) {
   const context = canvas.getContext("2d");
   if (!context) return false;
 
-  for (let mask = 1; mask < 8; mask += 1) {
+  for (let mask = 1; mask < (1 << serviceIcons.length); mask += 1) {
     const icons = serviceIcons.filter((_, index) => mask & (1 << index));
     canvas.width = (icons.length * 22 + 14) * 2;
     canvas.height = 68;
@@ -63,11 +62,11 @@ function addClusterIcons(map: LibreMap) {
   }
   canvas.width = 36;
   canvas.height = 36;
-  for (const [service, color] of Object.entries(pointColors)) {
+  for (const service of services) {
     context.clearRect(0, 0, 36, 36);
     context.beginPath();
     context.arc(18, 18, 15, 0, 2 * Math.PI);
-    context.fillStyle = color;
+    context.fillStyle = serviceDetails[service].color;
     context.fill();
     context.lineWidth = 3;
     context.strokeStyle = "#fff";
@@ -143,6 +142,8 @@ export default function VectorMap(props: Props) {
           electricity: ["max", ["case", ["==", ["get", "service"], "luz"], 1, 0]],
           water: ["max", ["case", ["==", ["get", "service"], "agua"], 2, 0]],
           sanitation: ["max", ["case", ["==", ["get", "service"], "aseo"], 4, 0]],
+          gas: ["max", ["case", ["==", ["get", "service"], "gas"], 8, 0]],
+          other: ["max", ["case", ["==", ["get", "service"], "otra"], 16, 0]],
         },
       });
       instance.addLayer({
@@ -150,7 +151,7 @@ export default function VectorMap(props: Props) {
         filter: ["has", "point_count"],
         layout: {
           "icon-image": ["concat", "cluster-services-", ["to-string",
-            ["+", ["get", "electricity"], ["get", "water"], ["get", "sanitation"]]]],
+            ["+", ["get", "electricity"], ["get", "water"], ["get", "sanitation"], ["get", "gas"], ["get", "other"]]]],
           "icon-allow-overlap": true,
         },
       });
