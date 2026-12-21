@@ -1,15 +1,14 @@
 # Informa VE
 
-Mapa ciudadano independiente para reportar incidencias de electricidad, agua y aseo urbano en Carabobo. Los reportes son aportes comunitarios y no verificaciones oficiales.
+Mapa ciudadano independiente para reportar incidencias de electricidad, agua y aseo urbano en Venezuela. Los reportes son aportes comunitarios y no verificaciones oficiales.
 
-- [Vista previa protegida](https://informa-klz02ybpm-informa-ve.vercel.app)
-- [Prototipo en producción](https://informa-ve.vercel.app/)
-- Rama de desarrollo `feature/beta-interna`
+- [Sitio oficial](https://informa-ve.vercel.app/)
+- Rama principal `main`
 
 ## Desarrollo en Windows CMD
 
 ```cmd
-git clone --branch feature/beta-interna https://github.com/elmaslacra/informa-ve.git
+git clone https://github.com/elmaslacra/informa-ve.git
 cd informa-ve
 npm install
 npm run dev
