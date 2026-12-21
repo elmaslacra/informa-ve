@@ -1,11 +1,9 @@
 import { createHmac } from "node:crypto";
-import { municipalities } from "../../../lib/venezuelaPlaces";
-import { isInVenezuela } from "../../../lib/venezuelaBoundary";
+import { municipalityAt } from "../../../lib/municipalityAt";
 import { services } from "../../../types/report";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const serviceKeys = new Set<string>(services);
-const municipalityKeys = new Set(municipalities.map(([municipality, state]) => `${state}|${municipality}`));
 
 function error(message: string, status: number) {
   return Response.json({ error: message }, { status });
@@ -46,6 +44,12 @@ export async function POST(request: Request) {
     return error("Solicitud inválida.", 400);
   }
 
+  if (body.action === "locate") {
+    const area = municipalityAt(body.lat, body.lon);
+    if (!area) return error("Selecciona un punto dentro de un municipio de Venezuela.", 422);
+    return Response.json(area, { headers: { "Cache-Control": "no-store" } });
+  }
+
   if (
     typeof body.browserId !== "string" || !uuid.test(body.browserId) ||
     typeof body.id !== "string" || !uuid.test(body.id)
@@ -67,13 +71,10 @@ export async function POST(request: Request) {
   if (body.action === "confirm") {
     operation = "confirm_restoration";
   } else if (body.action === "report") {
-    const { sector, municipality, state, service, lat, lon, description, title } = body;
+    const { sector, service, lat, lon, description, title } = body;
     if (
       typeof sector !== "string" || !sector.trim() || sector.trim().length > 100 ||
-      typeof state !== "string" || typeof municipality !== "string" ||
-      !municipalityKeys.has(`${state}|${municipality}`) ||
       typeof service !== "string" || !serviceKeys.has(service) ||
-      typeof lat !== "number" || typeof lon !== "number" || !isInVenezuela(lat, lon) ||
       typeof description !== "string" || description.trim().length > 500
     ) {
       return error("Revisa los datos y selecciona la zona afectada en Venezuela.", 400);
@@ -81,10 +82,12 @@ export async function POST(request: Request) {
     if (service === "otra" && (typeof title !== "string" || !title.trim() || title.trim().length > 100)) {
       return error("Escribe un título de hasta 100 caracteres para la denuncia.", 400);
     }
+    const area = municipalityAt(lat, lon);
+    if (!area) return error("Selecciona un punto dentro de un municipio de Venezuela.", 422);
     operation = "submit_national_incidence";
     parameters = {
       ...parameters,
-      p_service: service, p_municipality: municipality, p_state: state, p_sector: sector,
+      p_service: service, p_municipality: area.municipality, p_state: area.state, p_sector: sector,
       p_lat: lat, p_lon: lon, p_description: description,
       p_title: service === "otra" ? title : null,
     };

@@ -8,7 +8,6 @@ export const serviceDetails = {
 
 export type Service = keyof typeof serviceDetails;
 export const services = Object.keys(serviceDetails) as Service[];
-export const utilityServices = services.filter((service) => service !== "otra");
 
 export type Report = {
   id: string;

@@ -43,24 +43,6 @@ export const outsideVenezuela: Feature<Polygon> = {
   geometry: { type: "Polygon", coordinates: [world, ...land.map(([ring]) => [...ring].reverse())] },
 };
 
-function contains(ring: Point[], lat: number, lon: number) {
-  let inside = false;
-  for (let i = 1; i < ring.length; i += 1) {
-    const [x1, y1] = ring[i - 1];
-    const [x2, y2] = ring[i];
-    if ((y1 > lat) !== (y2 > lat) && lon < x1 + (x2 - x1) * (lat - y1) / (y2 - y1)) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
-export function isInVenezuela(lat: number, lon: number) {
-  return Number.isFinite(lat) && Number.isFinite(lon) &&
-    land.some(([outer, ...holes]) => contains(outer, lat, lon) &&
-      !holes.some((hole) => contains(hole, lat, lon)));
-}
-
 const bounds = land.flat(2).reduce(
   ({ west, south, east, north }, [lon, lat]) => ({
     west: Math.min(west, lon),

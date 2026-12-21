@@ -146,7 +146,6 @@ button, input, select, textarea { font: inherit; }
 .map-sheet article { padding: 6px 0; }
 
 .report-form { display: grid; gap: 8px; }
-.report-mode { margin: 8px 0 12px; }
 .report-form :is(input,select,textarea) {
   width: 100%;
   padding: 9px;
@@ -154,6 +153,8 @@ button, input, select, textarea { font: inherit; }
   border-radius: 8px;
 }
 .report-form textarea { min-height: 64px; resize: vertical; }
+.report-form input[readonly] { background: #f0f5f3; color: #355152; }
+.report-form p { margin: 0 0 4px; }
 
 .map-stage .leaflet-top { top: 145px; }
 .map-stage .leaflet-left { left: auto; right: 12px; }

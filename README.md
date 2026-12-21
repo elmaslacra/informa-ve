@@ -1,6 +1,6 @@
 # Informa VE
 
-Mapa ciudadano independiente para reportar incidencias de electricidad, agua y aseo urbano en Venezuela. Los reportes son aportes comunitarios y no verificaciones oficiales.
+Mapa ciudadano independiente para reportar incidencias de electricidad, agua, aseo urbano y gas en Venezuela. Las denuncias de otras incidencias pasan por revisión.
 
 - [Sitio oficial](https://informa-ve.vercel.app/)
 - Rama principal `main`
@@ -26,6 +26,7 @@ La instalación necesita la configuración de Supabase que describe el manual de
 - [Manual de mantenimiento y despliegue](docs/05-mantenimiento.md)
 - [Manual de privacidad y seguridad](docs/06-privacidad.md)
 - [Hoja de ruta](docs/07-hoja-de-ruta.md)
+- [Cartografía municipal](docs/cartografia-municipal.md)
 
 ## Verificación
 

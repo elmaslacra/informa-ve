@@ -3,7 +3,6 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { isInVenezuela } from "../lib/venezuelaBoundary";
 import { fetchReports } from "../lib/supabase";
 
 import ReportForm from "../components/ReportForm";
@@ -24,7 +23,6 @@ const Map = dynamic(
 
 
 type Panel = "reports" | "new" | "detail" | "submitted";
-type ReportMode = "servicio" | "denuncia";
 type Location = { lat: number; lon: number };
 
 export default function Home() {
@@ -32,13 +30,11 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [reportMode, setReportMode] = useState<ReportMode>("servicio");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
   const [filter, setFilter] = useState<Service | "todos">("todos");
   const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.4806, lon: -66.9036 });
   const [zone, setZone] = useState<Zone | null>(null);
-  const [locationError, setLocationError] = useState(false);
   const [location, setLocation] = useState<Location | null>(null);
 
   useEffect(() => {
@@ -49,12 +45,6 @@ export default function Home() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
-
-  function selectLocation(point: Location) {
-    const valid = isInVenezuela(point.lat, point.lon);
-    setLocationError(!valid);
-    if (valid) setLocation(point);
-  }
 
   function updateReport(report: Report) {
     setReports((items) => items.map((item) => item.id === report.id ? report : item));
@@ -92,7 +82,7 @@ export default function Home() {
           zone={zone}
           onCenterChange={setMapCenter}
           location={panel === "new" ? location : null}
-          onLocationSelect={panel === "new" ? selectLocation : undefined}
+          onLocationSelect={panel === "new" ? setLocation : undefined}
           onReportSelect={showReport}
         />
       </div>
@@ -107,7 +97,7 @@ export default function Home() {
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
           Incidencias
         </button>
-        <button type="button" className="map-primary" onClick={() => { setLocation(null); setLocationError(false); setReportMode("servicio"); setPanel("new"); }}>
+        <button type="button" className="map-primary" onClick={() => { setLocation(null); setPanel("new"); }}>
           + Reportar
         </button>
       </nav>
@@ -115,19 +105,13 @@ export default function Home() {
       {panel && (
         <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>
           <div className="map-sheet-heading">
-            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? (reportMode === "denuncia" ? "Otra incidencia" : "Nuevo reporte") : panel === "detail" ? "Detalle de incidencia" : panel === "submitted" ? "Denuncia recibida" : "Incidencias"}</h2>
+            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? "Nuevo reporte" : panel === "detail" ? "Detalle de incidencia" : panel === "submitted" ? "Denuncia recibida" : "Incidencias"}</h2>
             <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
           </div>
           {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
-          {panel === "new" && (
-            <button type="button" className="report-mode" onClick={() => setReportMode(reportMode === "servicio" ? "denuncia" : "servicio")}>
-              {reportMode === "servicio" ? "Reportar otra incidencia" : "Reportar un servicio"}
-            </button>
-          )}
           {panel === "submitted" && <p role="status">Tu denuncia quedó pendiente de revisión.</p>}
-          {panel === "new" && locationError && <p role="alert">Selecciona un punto dentro de Venezuela.</p>}
           {panel === "new" && location && (
-            <ReportForm key={reportMode} mode={reportMode} location={location} onSubmit={addReport} />
+            <ReportForm location={location} onSubmit={addReport} />
           )}
           {panel === "reports" && (
             <>

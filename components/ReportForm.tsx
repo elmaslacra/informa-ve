@@ -1,50 +1,82 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { municipalities, states } from "../lib/venezuelaPlaces";
+import type { AdministrativeArea } from "../lib/municipalityAt";
 import { participate } from "../lib/supabase";
-import { serviceDetails, utilityServices, type Report, type Service } from "../types/report";
+import { serviceDetails, services, type Report, type Service } from "../types/report";
+
+type Point = { lat: number; lon: number };
+type Lookup = { point: Point } & (
+  | { area: AdministrativeArea; error?: never }
+  | { area?: never; error: string }
+);
 
 type Props = {
   onSubmit: (report: Report) => void;
-  location: { lat: number; lon: number } | null;
-  mode: "servicio" | "denuncia";
+  location: Point;
 };
 
 export default function ReportForm({
   onSubmit,
   location,
-  mode,
 }: Props) {
-  const isComplaint = mode === "denuncia";
   const [service, setService] = useState<Service>("luz");
+  const isComplaint = service === "otra";
   const [title, setTitle] = useState("");
   const [sector, setSector] = useState("");
-  const [state, setState] = useState("");
-  const [municipality, setMunicipality] = useState("");
   const [description, setDescription] = useState("");
+  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const currentLookup = lookup?.point === location ? lookup : null;
 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [requestId, setRequestId] = useState<string | null>(null);
+  const [request, setRequest] = useState<{ point: Point; id: string } | null>(null);
+  const canSubmit = Boolean(currentLookup?.area && sector.trim() && (!isComplaint || title.trim()) && !pending);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function locate() {
+      try {
+        const response = await fetch("/api/incidencias", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "locate", ...location }),
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (response.status === 422) {
+          setLookup({ point: location, error: "Selecciona un punto dentro de un municipio de Venezuela." });
+          return;
+        }
+        if (!response.ok) throw new Error();
+        const area: AdministrativeArea = await response.json();
+        if (!controller.signal.aborted) setLookup({ point: location, area });
+      } catch {
+        if (!controller.signal.aborted) {
+          setLookup({ point: location, error: "No se pudo identificar la zona. Toca el mapa para volver a intentar." });
+        }
+      }
+    }
+    void locate();
+    return () => controller.abort();
+  }, [location]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!location || !state || !municipality || !sector.trim() || (isComplaint && !title.trim()) || pending) return;
+    if (!canSubmit) return;
 
-    const id = requestId ?? crypto.randomUUID();
-    setRequestId(id);
+    const id = request?.point === location ? request.id : crypto.randomUUID();
+    setRequest({ point: location, id });
     setPending(true);
     setError("");
     try {
       const report = await participate({
-        action: "report", id, sector, state, municipality, description, ...location,
-        service: isComplaint ? "otra" : service,
+        action: "report", id, sector, description, ...location, service,
         ...(isComplaint ? { title } : {}),
       });
-      setRequestId(null);
+      setRequest(null);
       setSector("");
       setTitle("");
       setDescription("");
@@ -57,44 +89,28 @@ export default function ReportForm({
   }
 
   return (
-    <form className="report-form" onSubmit={handleSubmit} onChange={() => setRequestId(null)}>
-      {isComplaint ? (
+    <form className="report-form" onSubmit={handleSubmit} onChange={() => setRequest(null)}>
+      <label htmlFor="service">Servicio afectado</label>
+      <select id="service" value={service} onChange={(event) => setService(event.target.value as Service)}>
+        {services.map((key) => <option value={key} key={key}>{serviceDetails[key].label}</option>)}
+      </select>
+
+      {isComplaint && (
         <>
           <label htmlFor="complaint-title">Denuncia</label>
           <input id="complaint-title" value={title} onChange={(event) => setTitle(event.target.value)}
             placeholder="Título de la denuncia" maxLength={100} required />
         </>
-      ) : (
-        <>
-          <label htmlFor="service">Servicio afectado</label>
-          <select id="service" value={service} onChange={(event) => setService(event.target.value as Service)}>
-            {utilityServices.map((key) => <option value={key} key={key}>{serviceDetails[key].label}</option>)}
-          </select>
-        </>
       )}
 
-      <label htmlFor="state">Estado o Distrito Capital</label>
-      <select id="state" required value={state} onChange={(event) => {
-        setState(event.target.value);
-        setMunicipality("");
-      }}>
-        <option value="">Selecciona el estado</option>
-        {states.map(([name]) => <option key={name}>{name}</option>)}
-      </select>
-
+      <label htmlFor="state">Estado o entidad federal</label>
+      <input id="state" readOnly value={currentLookup?.area?.state ?? ""} aria-describedby="report-location-help" />
       <label htmlFor="municipality">Municipio</label>
-      <select
-        id="municipality"
-        required
-        disabled={!state}
-        value={municipality}
-        onChange={(e) => setMunicipality(e.target.value)}
-      >
-        <option value="">Selecciona el municipio</option>
-        {municipalities.filter(([, parent]) => parent === state).map(([name]) =>
-          <option key={name}>{name}</option>
-        )}
-      </select>
+      <input id="municipality" readOnly value={currentLookup?.area?.municipality ?? ""} aria-describedby="report-location-help" />
+      <p id="report-location-help" role="status">
+        {!currentLookup ? "Identificando estado y municipio…" :
+          currentLookup.error ?? "Toca otro punto del mapa para cambiar la ubicación."}
+      </p>
 
       <label htmlFor="sector">Sector</label>
       <input
@@ -115,15 +131,9 @@ export default function ReportForm({
         maxLength={500}
       />
 
-      <p>
-        {location
-          ? "Ubicación seleccionada"
-          : "Selecciona la zona afectada en el mapa"}
-      </p>
-
       {isComplaint && <p>Tu denuncia se revisará antes de aparecer en el mapa.</p>}
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={pending || !location || !state || !municipality || !sector.trim() || (isComplaint && !title.trim())}>
+      <button type="submit" disabled={!canSubmit}>
         {pending ? "Enviando…" : isComplaint ? "Enviar denuncia" : "Publicar incidencia"}
       </button>
     </form>
