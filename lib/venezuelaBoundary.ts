@@ -60,3 +60,48 @@ export function isInVenezuela(lat: number, lon: number) {
     land.some(([outer, ...holes]) => contains(outer, lat, lon) &&
       !holes.some((hole) => contains(hole, lat, lon)));
 }
+
+const bounds = land.flat(2).reduce(
+  ({ west, south, east, north }, [lon, lat]) => ({
+    west: Math.min(west, lon),
+    south: Math.min(south, lat),
+    east: Math.max(east, lon),
+    north: Math.max(north, lat),
+  }),
+  { west: 180, south: 90, east: -180, north: -90 }
+);
+
+function projectedLatitude(lat: number) {
+  return Math.asinh(Math.tan(lat * Math.PI / 180));
+}
+
+const projectedNorth = projectedLatitude(bounds.north);
+const projectedSouth = projectedLatitude(bounds.south);
+const overviewCenter = {
+  lat: Math.atan(Math.sinh((projectedNorth + projectedSouth) / 2)) * 180 / Math.PI,
+  lon: (bounds.west + bounds.east) / 2,
+};
+
+export function nationalMapView(width: number, height: number, tileSize: number) {
+  const horizontalPadding = Math.min(40, width * 0.1);
+  const verticalPadding = Math.min(40, height * 0.1);
+  const widthAtZoomZero = tileSize * (bounds.east - bounds.west) / 360;
+  const heightAtZoomZero = tileSize * (projectedNorth - projectedSouth) / (2 * Math.PI);
+  const scale = Math.min(
+    (width - 2 * horizontalPadding) / widthAtZoomZero,
+    (height - 2 * verticalPadding) / heightAtZoomZero
+  );
+  return { ...overviewCenter, zoom: Math.log2(Math.max(1, scale)) };
+}
+
+export function constrainMapCenter(lat: number, lon: number, zoom: number, minZoom: number) {
+  // At the minimum zoom, center the whole country. Open the pan limits over the next zoom level.
+  const pan = Math.max(0, Math.min(1, zoom - minZoom));
+  function clamp(value: number, center: number, min: number, max: number) {
+    return Math.max(center + (min - center) * pan, Math.min(value, center + (max - center) * pan));
+  }
+  return {
+    lat: clamp(lat, overviewCenter.lat, bounds.south, bounds.north),
+    lon: clamp(lon, overviewCenter.lon, bounds.west, bounds.east),
+  };
+}

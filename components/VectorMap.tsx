@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Map as LibreMap, NavigationControl, Marker, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
+import { Map as LibreMap, NavigationControl, Marker, LngLat, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Report } from "../types/report";
 import type { Zone } from "./ZoneSearch";
-import { outsideVenezuela } from "../lib/venezuelaBoundary";
+import { constrainMapCenter, nationalMapView, outsideVenezuela } from "../lib/venezuelaBoundary";
 import RasterMap from "./Map";
 
 type Location = { lat: number; lon: number };
@@ -85,14 +85,25 @@ export default function VectorMap(props: Props) {
   const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
-    if (!container.current || fallback) return;
+    const element = container.current;
+    if (!element || fallback) return;
+
+    const getOverview = () => nationalMapView(element.clientWidth, element.clientHeight, 512);
+    let overview = getOverview();
     let instance: LibreMap;
     try {
       instance = new LibreMap({
-        container: container.current,
+        container: element,
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: [-66.9036, 10.4806],
         zoom: 12,
+        minZoom: overview.zoom,
+        maxZoom: 22,
+        transformConstrain(center, zoom) {
+          const nextZoom = Math.max(overview.zoom, Math.min(zoom, 22));
+          const { lat, lon } = constrainMapCenter(center.lat, center.lng, nextZoom, overview.zoom);
+          return { center: new LngLat(lon, lat), zoom: nextZoom };
+        },
         dragRotate: false,
         pitchWithRotate: false,
         maxPitch: 0,
@@ -104,6 +115,15 @@ export default function VectorMap(props: Props) {
       return () => clearTimeout(timer);
     }
     const timer = setTimeout(() => setFallback(true), 20000);
+    const updateOverview = () => {
+      if (!element.clientWidth || !element.clientHeight) return;
+      const previousMinZoom = overview.zoom;
+      const wasOverview = instance.getZoom() <= previousMinZoom + 0.001;
+      overview = getOverview();
+      instance.setMinZoom(overview.zoom);
+      if (wasOverview) instance.jumpTo({ center: [overview.lon, overview.lat], zoom: overview.zoom });
+    };
+    instance.on("resize", updateOverview);
     instance.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     instance.once("load", () => {
       clearTimeout(timer);
@@ -114,7 +134,7 @@ export default function VectorMap(props: Props) {
       instance.addSource("outside-venezuela", { type: "geojson", data: outsideVenezuela });
       instance.addLayer({
         id: "outside-venezuela", source: "outside-venezuela", type: "fill",
-        paint: { "fill-color": "#172b43", "fill-opacity": 0.1 },
+        paint: { "fill-color": "#172b43", "fill-opacity": 0.07 },
       });
       instance.addSource(source, {
         type: "geojson", data: { type: "FeatureCollection", features: [] },
@@ -151,6 +171,7 @@ export default function VectorMap(props: Props) {
       clearTimeout(timer);
       marker.current?.remove();
       marker.current = null;
+      instance.off("resize", updateOverview);
       instance.remove();
     };
   }, [fallback]);
@@ -198,7 +219,7 @@ export default function VectorMap(props: Props) {
 
   useEffect(() => {
     if (!map || !zone || fallback) return;
-    map.easeTo({ center: [zone.lon, zone.lat], zoom: zone.zoom });
+    map.easeTo({ center: [zone.lon, zone.lat], zoom: zone.state ? zone.zoom : map.getMinZoom() });
   }, [map, zone, fallback]);
 
   useEffect(() => {

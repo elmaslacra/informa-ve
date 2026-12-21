@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { outsideVenezuela } from "../lib/venezuelaBoundary";
+import { constrainMapCenter, nationalMapView, outsideVenezuela } from "../lib/venezuelaBoundary";
 import type { Zone } from "./ZoneSearch";
 
 import {
@@ -57,18 +57,38 @@ function LocationSelector({
 
 function ZoneCenter({ zone, onCenterChange }: Pick<MapProps, "zone" | "onCenterChange">) {
   const map = useMap();
-  useMapEvents({
-    moveend() {
-      const { lat, lng } = map.getCenter();
-      onCenterChange({ lat, lon: lng });
-    },
-  });
   useEffect(() => {
-    const { lat, lng } = map.getCenter();
-    onCenterChange({ lat, lon: lng });
+    function constrainCenter() {
+      const current = map.getCenter();
+      const zoom = map.getZoom();
+      const center = constrainMapCenter(current.lat, current.lng, zoom, map.getMinZoom());
+      if (Math.abs(current.lat - center.lat) > 1e-7 || Math.abs(current.lng - center.lon) > 1e-7) {
+        map.setView([center.lat, center.lon], zoom, { animate: false });
+        return;
+      }
+      onCenterChange(center);
+    }
+
+    function updateOverview() {
+      const size = map.getSize();
+      if (!size.x || !size.y) return;
+      const wasOverview = map.getZoom() <= map.getMinZoom() + 0.001;
+      const overview = nationalMapView(size.x, size.y, 256);
+      map.setMinZoom(overview.zoom);
+      if (wasOverview) map.setView([overview.lat, overview.lon], overview.zoom, { animate: false });
+      constrainCenter();
+    }
+
+    map.on("moveend", constrainCenter);
+    map.on("resize", updateOverview);
+    updateOverview();
+    return () => {
+      map.off("moveend", constrainCenter);
+      map.off("resize", updateOverview);
+    };
   }, [map, onCenterChange]);
   useEffect(() => {
-    if (zone) map.setView([zone.lat, zone.lon], zone.zoom);
+    if (zone) map.setView([zone.lat, zone.lon], zone.state ? zone.zoom : map.getMinZoom());
   }, [map, zone]);
   return null;
 }
@@ -85,7 +105,7 @@ export default function Map({
     <MapContainer
       center={[10.4806, -66.9036]}
       zoom={12}
-      maxBounds={[[-85, -180], [85, 180]]}
+      zoomSnap={0}
       className="raster-map"
     >
       <TileLayer
@@ -94,7 +114,7 @@ export default function Map({
       />
 
       <GeoJSON data={outsideVenezuela} interactive={false}
-        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.1 }} />
+        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.07 }} />
       <ZoneCenter zone={zone} onCenterChange={onCenterChange} />
       {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
