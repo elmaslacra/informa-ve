@@ -2,108 +2,149 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { isInVenezuela } from "../lib/venezuelaBoundary";
+import { fetchReports } from "../lib/supabase";
 
 import ReportForm from "../components/ReportForm";
 import ReportCard from "../components/ReportCard";
 import ServiceFilters from "../components/ServiceFilters";
+import ZoneSearch, { type Zone } from "../components/ZoneSearch";
+import VenezuelaClock from "../components/VenezuelaClock";
 
 import type { Report, Service } from "../types/report";
 
 const Map = dynamic(
-  () => import("../components/Map"),
+  () => import("../components/VectorMap"),
   {
     ssr: false,
-    loading: () => <p>Cargando mapa...</p>,
+    loading: () => <p className="map-loading">Cargando mapa…</p>,
   }
 );
 
-const initialReports: Report[] = [
-  {
-    id: "1",
-    sector: "Prebo",
-    municipality: "Valencia",
-    lat: 10.214,
-    lon: -68.018,
-    service: "luz",
-    hour: "08:20",
-  },
-  {
-    id: "2",
-    sector: "Mañongo",
-    municipality: "Naguanagua",
-    lat: 10.252,
-    lon: -68.008,
-    service: "agua",
-    hour: "09:45",
-  },
-  {
-    id: "3",
-    sector: "La Esmeralda",
-    municipality: "San Diego",
-    lat: 10.238,
-    lon: -67.968,
-    service: "aseo",
-    hour: "11:10",
-  },
-];
+
+type Panel = "reports" | "new" | "detail";
+type Location = { lat: number; lon: number };
 
 export default function Home() {
-  const [reports, setReports] =
-    useState<Report[]>(initialReports);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [history, setHistory] = useState(false);
+  const [filter, setFilter] = useState<Service | "todos">("todos");
+  const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.4806, lon: -66.9036 });
+  const [zone, setZone] = useState<Zone | null>(null);
+  const [locationError, setLocationError] = useState(false);
+  const [location, setLocation] = useState<Location | null>(null);
 
-  const [filter, setFilter] =
-    useState<Service | "todos">("todos");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchReports(controller.signal)
+      .then((rows) => { if (!controller.signal.aborted) setReports(rows); })
+      .catch(() => { if (!controller.signal.aborted) setError(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
 
-  const [location, setLocation] =
-    useState<{ lat: number; lon: number } | null>(null);
-
-  function addReport(report: Report) {
-    setReports((previous) => [report, ...previous]);
-    setLocation(null);
-    setFilter("todos");
+  function selectLocation(point: Location) {
+    const valid = isInVenezuela(point.lat, point.lon);
+    setLocationError(!valid);
+    if (valid) setLocation(point);
   }
 
-  const filteredReports =
-    filter === "todos"
-      ? reports
-      : reports.filter(
-          (report) => report.service === filter
-        );
+  function updateReport(report: Report) {
+    setReports((items) => items.map((item) => item.id === report.id ? report : item));
+  }
+
+  function showReport(report: Report) {
+    setSelectedId(report.id);
+    setPanel("detail");
+  }
+
+  function addReport(report: Report) {
+    setReports((items) => [report, ...items.filter((item) => item.id !== report.id)]);
+    setLocation(null);
+    setHistory(false);
+    setFilter("todos");
+    showReport(report);
+  }
+
+  const filteredReports = reports.filter((report) =>
+    (filter === "todos" || report.service === filter) &&
+    (history ? report.status === "resuelto" : report.status !== "resuelto")
+  );
+  const selected = reports.find((report) => report.id === selectedId);
+  const choosingLocation = panel === "new" && !location;
 
   return (
-    <main>
-      <header>
+    <main className="map-shell">
+      <div className="map-stage">
+        <Map
+          reports={filteredReports}
+          zone={zone}
+          onCenterChange={setMapCenter}
+          location={panel === "new" ? location : null}
+          onLocationSelect={panel === "new" ? selectLocation : undefined}
+          onReportSelect={showReport}
+        />
+      </div>
+
+      <header className="map-header">
         <h1>Informa VE</h1>
-        <p>Información ciudadana de Carabobo</p>
-        <small>
-          Prototipo: datos ficticios y reportes temporales.
-        </small>
       </header>
+      <VenezuelaClock />
+      <ZoneSearch reports={reports} center={mapCenter} onSelect={setZone} />
 
-      <ServiceFilters
-        filter={filter}
-        onChange={setFilter}
-      />
+      <nav className="map-actions" aria-label="Acciones del mapa">
+        <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
+          Incidencias
+        </button>
+        <button type="button" className="map-primary" onClick={() => { setLocation(null); setLocationError(false); setPanel("new"); }}>
+          + Reportar
+        </button>
+      </nav>
 
-      <Map
-        reports={filteredReports}
-        location={location}
-        onLocationSelect={setLocation}
-      />
-
-      <ReportForm
-        onSubmit={addReport}
-        location={location}
-      />
-
-      <section>
-        <h2>Incidencias ({filteredReports.length})</h2>
-
-        {filteredReports.map((report) => (
-          <ReportCard key={report.id} report={report} />
-        ))}
-      </section>
+      {panel && (
+        <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>
+          <div className="map-sheet-heading">
+            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? "Nuevo reporte" : panel === "detail" ? "Detalle de incidencia" : "Incidencias"}</h2>
+            <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
+          </div>
+          {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
+          {panel === "new" && locationError && <p role="alert">Selecciona un punto dentro de Venezuela.</p>}
+          {panel === "new" && location && (
+            <>
+              <ReportForm location={location} onSubmit={addReport} />
+            </>
+          )}
+          {panel === "reports" && (
+            <>
+              <div className="filters" aria-label="Estado de las incidencias">
+                <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>Abiertas</button>
+                <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>Historial</button>
+              </div>
+              <ServiceFilters filter={filter} onChange={setFilter} />
+              {loading && <p role="status">Cargando incidencias…</p>}
+              {error && <p role="alert">No se pudieron cargar las incidencias. Recarga la página.</p>}
+              {!loading && !error && !filteredReports.length && <p>No hay incidencias en esta vista.</p>}
+              {filteredReports.map((report) => (
+                <button className="report-list-item" type="button" onClick={() => showReport(report)} key={report.id}>
+                  <strong>{report.sector}</strong>
+                  <span>{report.municipality}, {report.state} · {{ luz: "Electricidad", agua: "Agua", aseo: "Aseo" }[report.service]}</span>
+                </button>
+              ))}
+            </>
+          )}
+          {panel === "detail" && selected && (
+            <>
+              <button type="button" onClick={() => setPanel("reports")}>Volver a incidencias</button>
+              <ReportCard key={selected.id} report={selected} onUpdate={updateReport} />
+            </>
+          )}
+        </aside>
+      )}
     </main>
   );
 }

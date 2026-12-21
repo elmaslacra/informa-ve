@@ -3,6 +3,8 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { municipalities, states } from "../lib/venezuelaPlaces";
+import { participate } from "../lib/supabase";
 import type { Report, Service } from "../types/report";
 
 type Props = {
@@ -16,38 +18,39 @@ export default function ReportForm({
 }: Props) {
   const [service, setService] = useState<Service>("luz");
   const [sector, setSector] = useState("");
-  const [municipality, setMunicipality] = useState("Valencia");
+  const [state, setState] = useState("");
+  const [municipality, setMunicipality] = useState("");
   const [description, setDescription] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [requestId, setRequestId] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!location || !state || !municipality || !sector.trim() || pending) return;
 
-    if (!location || !sector.trim()) return;
-
-    const newReport: Report = {
-      id: crypto.randomUUID(),
-      sector: sector.trim(),
-      municipality,
-      service,
-      description: description.trim(),
-      lat: location.lat,
-      lon: location.lon,
-      hour: new Date().toLocaleTimeString("es-VE", {
-        timeZone: "America/Caracas",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }),
-    };
-
-    onSubmit(newReport);
-
-    setSector("");
-    setDescription("");
+    const id = requestId ?? crypto.randomUUID();
+    setRequestId(id);
+    setPending(true);
+    setError("");
+    try {
+      const report = await participate({
+        action: "report", id, sector, state, municipality, service, description, ...location,
+      });
+      setRequestId(null);
+      setSector("");
+      setDescription("");
+      onSubmit(report);
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "No se pudo publicar.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form className="report-form" onSubmit={handleSubmit}>
+    <form className="report-form" onSubmit={handleSubmit} onChange={() => setRequestId(null)}>
       <h2>Reportar incidencia</h2>
 
       <label htmlFor="service">Servicio afectado</label>
@@ -61,18 +64,27 @@ export default function ReportForm({
         <option value="aseo">Aseo urbano</option>
       </select>
 
+      <label htmlFor="state">Estado o Distrito Capital</label>
+      <select id="state" required value={state} onChange={(event) => {
+        setState(event.target.value);
+        setMunicipality("");
+      }}>
+        <option value="">Selecciona el estado</option>
+        {states.map(([name]) => <option key={name}>{name}</option>)}
+      </select>
+
       <label htmlFor="municipality">Municipio</label>
       <select
         id="municipality"
+        required
+        disabled={!state}
         value={municipality}
         onChange={(e) => setMunicipality(e.target.value)}
       >
-        <option>Valencia</option>
-        <option>Naguanagua</option>
-        <option>San Diego</option>
-        <option>Guacara</option>
-        <option>Los Guayos</option>
-        <option>Libertador</option>
+        <option value="">Selecciona el municipio</option>
+        {municipalities.filter(([, parent]) => parent === state).map(([name]) =>
+          <option key={name}>{name}</option>
+        )}
       </select>
 
       <label htmlFor="sector">Sector</label>
@@ -80,7 +92,7 @@ export default function ReportForm({
         id="sector"
         value={sector}
         onChange={(e) => setSector(e.target.value)}
-        placeholder="Ej. La Isabelica"
+        placeholder="Nombre del sector"
         maxLength={100}
         required
       />
@@ -100,8 +112,9 @@ export default function ReportForm({
           : "Selecciona la zona afectada en el mapa"}
       </p>
 
-      <button type="submit" disabled={!location || !sector.trim()}>
-        Añadir reporte de prueba
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={pending || !location || !state || !municipality || !sector.trim()}>
+        {pending ? "Publicando…" : "Publicar incidencia"}
       </button>
     </form>
   );

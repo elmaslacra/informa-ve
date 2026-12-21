@@ -1,12 +1,18 @@
 
 "use client";
 
+import { useEffect } from "react";
+import { outsideVenezuela } from "../lib/venezuelaBoundary";
+import type { Zone } from "./ZoneSearch";
+
 import {
   MapContainer,
   TileLayer,
+  GeoJSON,
   CircleMarker,
   Popup,
   useMapEvents,
+  useMap,
 } from "react-leaflet";
 
 import type { Report, Service } from "../types/report";
@@ -19,8 +25,11 @@ type Location = {
 
 type MapProps = {
   reports: Report[];
+  zone: Zone | null;
+  onCenterChange: (center: Location) => void;
   location: Location | null;
-  onLocationSelect: (location: Location) => void;
+  onLocationSelect?: (location: Location) => void;
+  onReportSelect: (report: Report) => void;
 };
 
 const colors: Record<Service, string> = {
@@ -46,23 +55,48 @@ function LocationSelector({
   return null;
 }
 
+function ZoneCenter({ zone, onCenterChange }: Pick<MapProps, "zone" | "onCenterChange">) {
+  const map = useMap();
+  useMapEvents({
+    moveend() {
+      const { lat, lng } = map.getCenter();
+      onCenterChange({ lat, lon: lng });
+    },
+  });
+  useEffect(() => {
+    const { lat, lng } = map.getCenter();
+    onCenterChange({ lat, lon: lng });
+  }, [map, onCenterChange]);
+  useEffect(() => {
+    if (zone) map.setView([zone.lat, zone.lon], zone.zoom);
+  }, [map, zone]);
+  return null;
+}
+
 export default function Map({
   reports,
+  zone,
+  onCenterChange,
   location,
   onLocationSelect,
+  onReportSelect,
 }: MapProps) {
   return (
     <MapContainer
-      center={[10.235, -68.005]}
+      center={[10.4806, -66.9036]}
       zoom={12}
-      style={{ height: "500px", width: "100%" }}
+      maxBounds={[[-85, -180], [85, 180]]}
+      className="raster-map"
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      <LocationSelector onSelect={onLocationSelect} />
+      <GeoJSON data={outsideVenezuela} interactive={false}
+        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.1 }} />
+      <ZoneCenter zone={zone} onCenterChange={onCenterChange} />
+      {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
       {location && (
         <CircleMarker
@@ -81,21 +115,16 @@ export default function Map({
       {reports.map((report) => (
         <CircleMarker
           key={report.id}
+          bubblingMouseEvents={Boolean(onLocationSelect)}
+          eventHandlers={onLocationSelect ? undefined : { click: () => onReportSelect(report) }}
           center={[report.lat, report.lon]}
           radius={10}
           pathOptions={{
             color: colors[report.service],
             fillColor: colors[report.service],
-            fillOpacity: 0.85,
+            fillOpacity: report.status === "resuelto" ? 0.25 : 0.85,
           }}
         >
-          <Popup>
-            <strong>{report.sector}</strong>
-            <p>{report.municipality}</p>
-            <p>Servicio: {report.service}</p>
-            <p>Hora: {report.hour}</p>
-            <p>{report.description}</p>
-          </Popup>
         </CircleMarker>
       ))}
     </MapContainer>
