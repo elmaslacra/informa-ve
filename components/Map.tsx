@@ -83,8 +83,8 @@ export default function Map({
 }: MapProps) {
   return (
     <MapContainer
-      center={[7.25, -66.3]}
-      zoom={4}
+      center={[10.4806, -66.9036]}
+      zoom={12}
       maxBounds={[[-85, -180], [85, 180]]}
       className="raster-map"
     >
@@ -94,7 +94,7 @@ export default function Map({
       />
 
       <GeoJSON data={outsideVenezuela} interactive={false}
-        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.18 }} />
+        style={{ stroke: false, fillColor: "#172b43", fillOpacity: 0.1 }} />
       <ZoneCenter zone={zone} onCenterChange={onCenterChange} />
       {onLocationSelect && <LocationSelector onSelect={onLocationSelect} />}
 
