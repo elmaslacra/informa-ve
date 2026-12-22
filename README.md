@@ -31,3 +31,7 @@ La instalación necesita la configuración de Supabase que describe el manual de
 ## Verificación
 
 Las pruebas SQL en Supabase aislado cubrieron publicación en los tres servicios, reintento con el mismo UUID, voto duplicado, cierre con tres identificadores, cinco confirmaciones lanzadas en paralelo, conservación del historial, duración y ocultar/restaurar mediante la política pública. Vercel compiló y sirvió HTML, API de lectura y manifiesto. La escritura desde un navegador, la interacción visual y la administración autenticada requieren la configuración y las pruebas descritas en la hoja de ruta.
+
+## Seguridad y operaciones
+
+Consulta el [manual de Proyecto Arrakis](docs/arrakis.md) para el flujo de la beta, la moderación y los requisitos de activación.
