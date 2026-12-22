@@ -70,3 +70,7 @@ El comunicado queda preparado para revisión. Como ampliación, se puede firmar 
 ## Verificación y límites
 
 `supabase/tests/arrakis.sql` comprueba reglas y permisos con datos temporales. Ejecuta las pruebas únicamente en Informa VE Pruebas. `node scripts/verify-arrakis.mjs` comprueba Siteverify con las claves oficiales de prueba y usa respuestas simuladas para probar las comprobaciones de hostname y acción. También verifica la conversión y retirada de metadatos de imágenes. El estado de construcción de Vercel no sustituye la comprobación de la API. El acceso autenticado real a Arrakis requiere que el operador complete su primer enrolamiento. Las mediciones por operador venezolano, el alojamiento de respaldo y el simulacro automatizado de restauración quedan sujetos a una fuente de mediciones y un destino privado autorizados.
+
+## Ensayo de copias cifradas
+
+El [procedimiento de copia y recuperación](recuperacion-arrakis.md) incluye cifrado, comprobación y restauración en PostgreSQL local. Describe qué datos conserva el volcado, qué dependencias requieren un respaldo separado y cómo programar una tarea diaria.
