@@ -61,6 +61,8 @@ button, input, select, textarea { font: inherit; }
   font-size: .82rem;
 }
 
+.map-header a { color: #174e50; }
+
 .venezuela-clock {
   top: var(--edge);
   right: var(--edge);

@@ -1,9 +1,10 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { AdministrativeArea } from "../lib/municipalityAt";
+import { challenge } from "../lib/turnstile-client";
 import { participate } from "../lib/supabase";
 import { serviceDetails, services, type Report, type Service } from "../types/report";
 
@@ -30,6 +31,7 @@ export default function ReportForm({
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const currentLookup = lookup?.point === location ? lookup : null;
 
+  const turnstile = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [request, setRequest] = useState<{ point: Point; id: string } | null>(null);
@@ -72,12 +74,16 @@ export default function ReportForm({
     setPending(true);
     setError("");
     try {
-      const outageTime = new FormData(event.currentTarget).get("outage-time");
+      const formData = new FormData(event.currentTarget);
+      const outageTime = formData.get("outage-time");
+      const photo = formData.get("photo");
+      if (photo instanceof File && photo.size > 2 * 1024 * 1024) throw new Error("La imagen debe pesar 2 MB o menos.");
+      const turnstileToken = await challenge(turnstile.current, "report");
       const report = await participate({
-        action: "report", id, sector, description, ...location, service,
+        action: "report", id, sector, description, ...location, service, turnstileToken,
         ...(isComplaint ? { title } : {}),
         ...(outageTime ? { outageTime } : {}),
-      });
+      }, photo instanceof File && photo.size ? photo : undefined);
       setRequest(null);
       setSector("");
       setTitle("");
@@ -141,7 +147,15 @@ export default function ReportForm({
         maxLength={500}
       />
 
-      {isComplaint && <p>Tu denuncia se revisará antes de aparecer en el mapa.</p>}
+      {isComplaint && (
+        <>
+          <label htmlFor="complaint-photo">Imagen de la incidencia (opcional)</label>
+          <input id="complaint-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+          <p>Máximo 2 MB. Solo la verá el equipo de moderación. Evita rostros, matrículas y documentos.</p>
+          <p>Tu denuncia se revisará antes de aparecer en el mapa.</p>
+        </>
+      )}
+      <div ref={turnstile} />
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={!canSubmit}>
         {pending ? "Enviando…" : isComplaint ? "Enviar denuncia" : "Publicar incidencia"}

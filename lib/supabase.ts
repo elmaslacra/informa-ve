@@ -41,12 +41,18 @@ export function toReport({ created_at, closed_at, description, title, ...row }: 
   });
 }
 
-export async function participate(payload: Record<string, unknown>): Promise<Report> {
+export async function participate(payload: Record<string, unknown>, photo?: File): Promise<Report> {
   const { getBrowserId } = await import("./browserId");
+  const json = JSON.stringify({ ...payload, browserId: getBrowserId() });
+  const envelope = new FormData();
+  if (photo) {
+    envelope.set("payload", json);
+    envelope.set("photo", photo);
+  }
   const response = await fetch("/api/incidencias", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...payload, browserId: getBrowserId() }),
+    headers: photo ? undefined : { "Content-Type": "application/json" },
+    body: photo ? envelope : json,
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? "No se pudo guardar tu participación.");

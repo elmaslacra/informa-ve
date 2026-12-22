@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { keyHeaders, supabaseOrigin } from "../../lib/server-environment";
 import { formatReportDateTime, formatReportDuration } from "../../lib/supabase";
 import { serviceDetails, services, type Service } from "../../types/report";
 
@@ -15,6 +16,7 @@ type ArchivedReport = {
   description: string | null;
   created_at: string;
   closed_at: string | null;
+  closure_source: "autor" | "comunidad" | null;
   outage_at: string | null;
   restored_at: string | null;
   outage_corroborations: number | null;
@@ -30,21 +32,22 @@ function historyUrl(service?: Service, page = 1) {
 }
 
 async function getHistory(page: number, service?: Service): Promise<ArchivedReport[] | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = supabaseOrigin();
   const key = process.env.INFORMA_SUPABASE_SERVICE_KEY;
   if (!url || !key) return null;
 
   try {
     const endpoint = new URL("/rest/v1/reports", url);
-    endpoint.searchParams.set("select", "id,sector,municipality,state,service,title,description,created_at,closed_at,outage_at,restored_at,outage_corroborations");
+    endpoint.searchParams.set("select", "id,sector,municipality,state,service,title,description,created_at,closed_at,outage_at,restored_at,outage_corroborations,closure_source");
     endpoint.searchParams.set("status", "eq.resuelto");
     endpoint.searchParams.set("hidden_at", "is.null");
+    endpoint.searchParams.set("integrity", "eq.valid");
     endpoint.searchParams.set("order", "closed_at.desc.nullslast,id.desc");
     endpoint.searchParams.set("limit", String(pageSize + 1));
     endpoint.searchParams.set("offset", String((page - 1) * pageSize));
     if (service) endpoint.searchParams.set("service", `eq.${service}`);
     const response = await fetch(endpoint, {
-      headers: { apikey: key, ...(key.split(".").length === 3 ? { Authorization: `Bearer ${key}` } : {}) },
+      headers: keyHeaders(key),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
@@ -90,6 +93,9 @@ function HistoryCard({ report }: { report: ArchivedReport }) {
             timestamp={report.restored_at ?? report.closed_at}
           />
         </dl>
+        {report.closure_source && <p className="history-duration">
+          {report.closure_source === "autor" ? "Cierre comunicado por el autor" : "Cierre corroborado por la comunidad"}
+        </p>}
         {duration !== null && (
           <p className="history-duration">
             {observedDuration ? "Duración aproximada" : "Entre el reporte y el cierre"} · {formatReportDuration(duration)}

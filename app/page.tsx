@@ -38,6 +38,13 @@ export default function Home() {
   const [location, setLocation] = useState<Location | null>(null);
 
   useEffect(() => {
+    const point = new URLSearchParams(window.location.search).get("punto");
+    if (point && /^-?\d{1,2}(?:\.\d{1,6})?,-?\d{1,3}(?:\.\d{1,6})?$/.test(point)) {
+      const [lat, lon] = point.split(",").map(Number);
+      if (lat >= 0 && lat <= 16 && lon >= -74 && lon <= -58) {
+        setZone({ name: "Punto de incidencia", municipality: "", state: "Venezuela", lat, lon, zoom: 15 });
+      }
+    }
     const controller = new AbortController();
     fetchReports(controller.signal)
       .then((rows) => { if (!controller.signal.aborted) setReports(rows); })
@@ -86,6 +93,7 @@ export default function Home() {
 
       <header className="map-header">
         <h1>Informa VE</h1>
+        <p><Link href="/por-que-existimos" prefetch={false}>Por qué existimos</Link></p>
       </header>
       <VenezuelaClock />
       <ZoneSearch reports={activeReports} center={mapCenter} onSelect={setZone} />
@@ -103,11 +111,11 @@ export default function Home() {
       {panel && (
         <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>
           <div className="map-sheet-heading">
-            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? "Nuevo reporte" : panel === "detail" ? "Detalle de incidencia" : panel === "submitted" ? "Denuncia recibida" : "Incidencias"}</h2>
+            <h2>{choosingLocation ? "Marca la zona afectada" : panel === "new" ? "Nuevo reporte" : panel === "detail" ? "Detalle de incidencia" : panel === "submitted" ? "Reporte recibido" : "Incidencias"}</h2>
             <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
           </div>
           {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
-          {panel === "submitted" && <p role="status">Tu denuncia quedó pendiente de revisión.</p>}
+          {panel === "submitted" && <p role="status">Tu reporte quedó pendiente de revisión.</p>}
           {panel === "new" && location && (
             <ReportForm location={location} onSubmit={addReport} />
           )}

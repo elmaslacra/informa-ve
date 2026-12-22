@@ -1,9 +1,12 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { challenge } from "../lib/turnstile-client";
 import { formatReportDuration, participate } from "../lib/supabase";
 import { serviceDetails, type Report } from "../types/report";
+
+type Action = "confirm" | "corroborate" | "author_close";
 
 export default function ReportCard({
   report,
@@ -12,18 +15,20 @@ export default function ReportCard({
   report: Report;
   onUpdate: (report: Report) => void;
 }) {
-  const [pending, setPending] = useState<"confirm" | "corroborate" | null>(null);
+  const turnstile = useRef<HTMLDivElement>(null);
+  const [pending, setPending] = useState<Action | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [corroborated, setCorroborated] = useState(false);
   const [error, setError] = useState("");
 
-  async function record(action: "confirm" | "corroborate", restorationTime?: FormDataEntryValue | null) {
+  async function record(action: Action, restorationTime?: FormDataEntryValue | null) {
     setPending(action);
     setError("");
     try {
-      onUpdate(await participate({ action, id: report.id, ...(restorationTime ? { restorationTime } : {}) }));
-      if (action === "confirm") setConfirmed(true);
-      else setCorroborated(true);
+      const turnstileToken = await challenge(turnstile.current, action);
+      onUpdate(await participate({ action, id: report.id, turnstileToken, ...(restorationTime ? { restorationTime } : {}) }));
+      if (action === "corroborate") setCorroborated(true);
+      else setConfirmed(true);
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : "No se pudo guardar tu confirmación.");
     } finally {
@@ -33,7 +38,9 @@ export default function ReportCard({
 
   function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void record("confirm", new FormData(event.currentTarget).get("restoration-time"));
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const action = submitter instanceof HTMLButtonElement && submitter.value === "author_close" ? "author_close" : "confirm";
+    void record(action, new FormData(event.currentTarget).get("restoration-time"));
   }
 
   return (
@@ -44,6 +51,7 @@ export default function ReportCard({
       <p>{serviceDetails[report.service].icon} {serviceDetails[report.service].label}</p>
       <p>Apertura: {report.hour}</p>
       <p><strong>Estado:</strong> {report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
+      {report.closure_source && <p>{report.closure_source === "autor" ? "Cierre comunicado por el autor" : "Cierre corroborado por la comunidad"}</p>}
       {report.closedAt && <p>Cierre: {report.closedAt}</p>}
       {report.durationMinutes !== undefined && (
         <p>Duración: {formatReportDuration(report.durationMinutes)}</p>
@@ -55,6 +63,7 @@ export default function ReportCard({
               {pending === "corroborate" ? "Guardando…" : corroborated ? "Corte corroborado" : "Corroborar que no hay luz"}
             </button>
           )}
+          <div ref={turnstile} />
           <form className="report-form" onSubmit={confirm}>
             {report.service === "luz" && !confirmed && (
               <>
@@ -65,6 +74,9 @@ export default function ReportCard({
             )}
             <button type="submit" disabled={pending !== null || confirmed}>
               {pending === "confirm" ? "Guardando…" : confirmed ? "Confirmación registrada" : "Confirmar restablecimiento"}
+            </button>
+            <button type="submit" value="author_close" disabled={pending !== null}>
+              {pending === "author_close" ? "Guardando…" : "Soy el autor y el servicio volvió"}
             </button>
           </form>
         </div>
