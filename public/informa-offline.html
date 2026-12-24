@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es-VE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Consulta guardada · Informa VE</title>
+  <style>
+    body{margin:0;background:#edf3f2;color:#1a3232;font:1rem/1.5 system-ui,sans-serif}
+    main{max-width:48rem;padding:1.5rem;margin:auto}
+    h1{color:#174e50}a{color:#174e50}li{margin-block:0.65rem;overflow-wrap:anywhere}
+    button{padding:.5rem .85rem;font:inherit;color:#174e50;background:#fff;border:1px solid #174e50;border-radius:.35rem}
+  </style>
+  <script src="/informa-offline.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Consulta guardada de Informa VE</h1>
+    <p>Esta vista muestra una lista guardada en este navegador. Las incidencias pueden haber cambiado. El mapa y el historial en vivo necesitan conexión.</p>
+    <p id="snapshot-status" role="status">Buscando una consulta guardada.</p>
+    <ul id="snapshot-list"></ul>
+    <button id="clear-snapshot" type="button" hidden>Borrar consulta guardada</button>
+    <p id="draft-status"></p>
+    <p><a href="/">Volver al mapa</a></p>
+  </main>
+</body>
+</html>

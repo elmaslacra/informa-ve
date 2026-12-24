@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { AdministrativeArea } from "../lib/municipalityAt";
 import { challenge } from "../lib/turnstile-client";
-import { participate } from "../lib/supabase";
+import { formatReportDateTime, participate } from "../lib/supabase";
+import { discardDraft, saveDraft, type Draft } from "../lib/continuity";
 import { serviceDetails, services, type Report, type Service } from "../types/report";
 
 type Point = { lat: number; lon: number };
@@ -17,27 +18,49 @@ type Lookup = { point: Point } & (
 type Props = {
   onSubmit: (report: Report) => void;
   location: Point;
+  initialDraft?: Draft;
 };
 
 export default function ReportForm({
   onSubmit,
   location,
+  initialDraft,
 }: Props) {
-  const [service, setService] = useState<Service>("luz");
+  const [service, setService] = useState<Service>(initialDraft?.service ?? "luz");
   const isComplaint = service === "otra";
-  const [title, setTitle] = useState("");
-  const [sector, setSector] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState(initialDraft?.title ?? "");
+  const [sector, setSector] = useState(initialDraft?.sector ?? "");
+  const [description, setDescription] = useState(initialDraft?.description ?? "");
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const currentLookup = lookup?.point === location ? lookup : null;
 
   const turnstile = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const saved = useRef(initialDraft);
+  const [draftNotice, setDraftNotice] = useState("");
+  const [reviewed, setReviewed] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [request, setRequest] = useState<{ point: Point; id: string } | null>(null);
-  const canSubmit = Boolean(currentLookup?.area && sector.trim() && (!isComplaint || title.trim()) && !pending);
+  const [request, setRequest] = useState<{ point: Point; id: string } | null>(
+    initialDraft ? { point: location, id: initialDraft.id } : null,
+  );
+  const canSubmit = Boolean(currentLookup?.area && sector.trim() && (!isComplaint || title.trim()) &&
+    (!initialDraft || reviewed) && !offline && !pending);
 
   useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (offline) return;
     const controller = new AbortController();
     async function locate() {
       try {
@@ -63,7 +86,25 @@ export default function ReportForm({
     }
     void locate();
     return () => controller.abort();
-  }, [location]);
+  }, [location, offline]);
+
+  function saveLocally() {
+    if (!form.current) return;
+    const id = request?.point === location ? request.id : crypto.randomUUID();
+    const outage = new FormData(form.current).get("outage-time");
+    const draft: Draft = {
+      id, savedAt: new Date().toISOString(), location, service, sector, description,
+      title: isComplaint ? title : "",
+      outageTime: typeof outage === "string" ? outage : "",
+    };
+    if (!saveDraft(draft)) {
+      setDraftNotice("No se pudo guardar el borrador en este navegador.");
+      return;
+    }
+    saved.current = draft;
+    setRequest({ point: location, id });
+    setDraftNotice("Borrador guardado durante 48 horas en este navegador. Las imágenes se vuelven a adjuntar al enviar.");
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,6 +125,7 @@ export default function ReportForm({
         ...(isComplaint ? { title } : {}),
         ...(outageTime ? { outageTime } : {}),
       }, photo instanceof File && photo.size ? photo : undefined);
+      if (saved.current) discardDraft(saved.current);
       setRequest(null);
       setSector("");
       setTitle("");
@@ -97,7 +139,12 @@ export default function ReportForm({
   }
 
   return (
-    <form className="report-form" onSubmit={handleSubmit} onChange={() => setRequest(null)}>
+    <form ref={form} className="report-form" onSubmit={handleSubmit} onChange={(event) => {
+      if ((event.target as HTMLElement).id !== "draft-reviewed") setRequest(null);
+    }}>
+      {initialDraft && (
+        <p>Borrador del {formatReportDateTime(initialDraft.savedAt)} (hora de Venezuela). Revisa los datos antes de enviarlo.</p>
+      )}
       <label htmlFor="service">Servicio afectado</label>
       <select id="service" value={service} onChange={(event) => setService(event.target.value as Service)}>
         {services.map((key) => <option value={key} key={key}>{serviceDetails[key].label}</option>)}
@@ -116,8 +163,9 @@ export default function ReportForm({
       <label htmlFor="municipality">Municipio</label>
       <input id="municipality" readOnly value={currentLookup?.area?.municipality ?? ""} aria-describedby="report-location-help" />
       <p id="report-location-help" role="status">
-        {!currentLookup ? "Identificando estado y municipio…" :
-          currentLookup.error ?? "Toca otro punto del mapa para cambiar la ubicación."}
+        {offline ? "Sin conexión. Puedes guardar el borrador y verificar la ubicación al volver." :
+          !currentLookup ? "Identificando estado y municipio…" :
+            currentLookup.error ?? "Toca otro punto del mapa para cambiar la ubicación."}
       </p>
 
       <label htmlFor="sector">Sector</label>
@@ -133,7 +181,8 @@ export default function ReportForm({
       {service === "luz" && (
         <>
           <label htmlFor="outage-time">¿Cuándo se fue la luz? (opcional)</label>
-          <input type="datetime-local" id="outage-time" name="outage-time" aria-describedby="outage-time-help" />
+          <input type="datetime-local" id="outage-time" name="outage-time"
+            defaultValue={initialDraft?.outageTime} aria-describedby="outage-time-help" />
           <p id="outage-time-help">Indica la fecha y hora aproximadas de Venezuela.</p>
         </>
       )}
@@ -157,6 +206,14 @@ export default function ReportForm({
       )}
       <div ref={turnstile} />
       {error && <p role="alert">{error}</p>}
+      {initialDraft && (
+        <label className="report-draft-review">
+          <input id="draft-reviewed" type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
+          Revisé la ubicación y confirmo que todavía corresponde publicar la incidencia.
+        </label>
+      )}
+      <button type="button" disabled={pending} onClick={saveLocally}>Guardar borrador en este navegador</button>
+      {draftNotice && <p role="status">{draftNotice}</p>}
       <button type="submit" disabled={!canSubmit}>
         {pending ? "Enviando…" : isComplaint ? "Enviar denuncia" : "Publicar incidencia"}
       </button>

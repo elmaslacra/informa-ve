@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchReports } from "../lib/supabase";
+import { discardDraft, readDraft, saveSnapshot, type Draft } from "../lib/continuity";
 
 import ReportForm from "../components/ReportForm";
 import ReportCard from "../components/ReportCard";
@@ -36,8 +37,20 @@ export default function Home() {
   const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.4806, lon: -66.9036 });
   const [zone, setZone] = useState<Zone | null>(null);
   const [location, setLocation] = useState<Location | null>(null);
+  const [storedDraft, setStoredDraft] = useState<Draft | null>(null);
+  const [resumedDraft, setResumedDraft] = useState<Draft>();
+  const [lastQuery, setLastQuery] = useState<{ reports: Report[]; observedAt: string }>();
+  const [snapshotNotice, setSnapshotNotice] = useState("");
+  const [offlinePageReady, setOfflinePageReady] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/informa-sw.js", { updateViaCache: "none" })
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => { if (!controller.signal.aborted) setOfflinePageReady(true); })
+        .catch(() => undefined);
+    }
     const point = new URLSearchParams(window.location.search).get("punto");
     if (point && /^-?\d{1,2}(?:\.\d{1,6})?,-?\d{1,3}(?:\.\d{1,6})?$/.test(point)) {
       const [lat, lon] = point.split(",").map(Number);
@@ -45,9 +58,12 @@ export default function Home() {
         setZone({ name: "Punto de incidencia", municipality: "", state: "Venezuela", lat, lon, zoom: 15 });
       }
     }
-    const controller = new AbortController();
     fetchReports(controller.signal)
-      .then((rows) => { if (!controller.signal.aborted) setReports(rows); })
+      .then((rows) => {
+        if (controller.signal.aborted) return;
+        setReports(rows);
+        setLastQuery({ reports: rows, observedAt: new Date().toISOString() });
+      })
       .catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -71,6 +87,19 @@ export default function Home() {
     setReports((items) => [report, ...items.filter((item) => item.id !== report.id)]);
     setFilter("todos");
     showReport(report);
+  }
+
+  function startReport() {
+    setLocation(null);
+    setResumedDraft(undefined);
+    setStoredDraft(readDraft());
+    setPanel("new");
+  }
+
+  function resumeReport(draft: Draft) {
+    setResumedDraft(draft);
+    setLocation(draft.location);
+    setZone({ ...draft.location, name: "Punto del borrador", state: "Venezuela", municipality: "", zoom: 14 });
   }
 
   const activeReports = reports.filter((report) => report.status !== "resuelto");
@@ -102,7 +131,7 @@ export default function Home() {
         <button type="button" aria-expanded={panel === "reports"} onClick={() => setPanel(panel === "reports" ? null : "reports")}>
           Incidencias
         </button>
-        <button type="button" className="map-primary" onClick={() => { setLocation(null); setPanel("new"); }}>
+        <button type="button" className="map-primary" onClick={startReport}>
           + Reportar
         </button>
       </nav>
@@ -115,9 +144,15 @@ export default function Home() {
             <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
           </div>
           {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
+          {choosingLocation && storedDraft && (
+            <div className="continuity-actions">
+              <button type="button" onClick={() => resumeReport(storedDraft)}>Continuar borrador</button>
+              <button type="button" onClick={() => { discardDraft(storedDraft); setStoredDraft(readDraft()); }}>Borrar borrador</button>
+            </div>
+          )}
           {panel === "submitted" && <p role="status">Tu reporte quedó pendiente de revisión.</p>}
           {panel === "new" && location && (
-            <ReportForm location={location} onSubmit={addReport} />
+            <ReportForm location={location} initialDraft={resumedDraft} onSubmit={addReport} />
           )}
           {panel === "reports" && (
             <>
@@ -131,6 +166,18 @@ export default function Home() {
                   <span>{report.municipality}, {report.state} · {serviceDetails[report.service].label}</span>
                 </button>
               ))}
+              <div className="continuity-actions">
+                <button type="button" disabled={!lastQuery} onClick={() => {
+                  if (lastQuery) {
+                    const availability = offlinePageReady ? "" : " La apertura sin conexión todavía no está disponible.";
+                    setSnapshotNotice(saveSnapshot(lastQuery.reports, lastQuery.observedAt)
+                      ? "Lista guardada durante 24 horas desde la consulta." + availability
+                      : "No se pudo guardar la consulta. Recarga el mapa y vuelve a intentar.");
+                  }
+                }}>Guardar lista sin conexión</button>
+                <a href="/informa-offline.html">Ver consulta guardada</a>
+              </div>
+              {snapshotNotice && <p role="status">{snapshotNotice}</p>}
             </>
           )}
           {panel === "detail" && selected && (
