@@ -39,34 +39,67 @@ export function escapeHtml(value: unknown): string {
 const h = escapeHtml;
 const time = (value: string | null) => value ? formatReportDateTime(value) : "—";
 
-export function page(content: string): string {
+export function page(content: string, layout = ""): string {
   return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Proyecto Arrakis</title><style>
   *{box-sizing:border-box}body{margin:0;background:#171411;color:#f2e7d5;font:16px/1.5 system-ui,sans-serif}
   main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,48px)}
   h1{font-size:clamp(2rem,7vw,4rem);line-height:1;margin:0;color:#ffcb83}h2{color:#ffcb83}
   header,section{margin-bottom:24px;padding:20px;border:1px solid #66503a;border-radius:12px;background:#231d17}
-  p{margin:.5em 0}nav,form,.metrics{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  nav a,button{padding:7px 12px;border:1px solid #cc9959;border-radius:6px;color:#ffdcac;background:#31271d;font:inherit}
-  a{color:#ffd093}button{cursor:pointer}input,select{background:#1b1712;color:#fff4e1;border:1px solid #866b4d;padding:7px;border-radius:5px;font:inherit;max-width:100%}
-  label{display:grid;gap:3px}input[name=reason]{width:min(230px,100%)}.item{padding:12px 0;border-top:1px solid #66503a;overflow-wrap:anywhere}
+  p{margin:.5em 0}
+  nav,.metrics{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  nav{margin-bottom:20px}
+  nav a,button{
+    display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+    padding:7px 12px;border:1px solid #cc9959;border-radius:6px;color:#ffdcac;background:#31271d;font:inherit;
+  }
+  a{color:#ffd093}
+  nav a{text-decoration:none}
+  nav a:hover,button:hover{background:#413024}
+  button{cursor:pointer;text-align:center}
+  :is(a,button,input,select):focus-visible{outline:2px solid #ffcb83;outline-offset:3px}
+  input:not([type=hidden]),select{
+    width:100%;min-width:0;min-height:44px;background:#1b1712;color:#fff4e1;
+    border:1px solid #866b4d;padding:7px 10px;border-radius:5px;font:inherit;
+  }
+  label{display:grid;gap:4px;min-width:0}
+  .login-layout{max-width:560px}
+  .login-form{display:grid;gap:14px}
+  .login-form button{margin-top:4px}
+  .report-filters,.change-form{display:grid;gap:8px 12px;align-items:end;margin:12px 0}
+  .report-filters{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+  .change-form{grid-template-columns:minmax(0,1fr) auto}
+  .change-form--with-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  .change-fields{display:flex;flex-wrap:wrap;gap:8px 12px;min-width:0;align-items:end}
+  .change-fields label{flex:1 1 9rem}
+  .policy-controls .change-form{grid-template-columns:repeat(2,minmax(0,1fr)) 15rem}
+  .policy-controls .change-reason{grid-column:2}
+  .policy-controls button{grid-column:3}
+  .item{padding:12px 0;border-top:1px solid #66503a;overflow-wrap:anywhere}
   .metrics p{background:#34281e;border-radius:6px;padding:7px 13px}pre{white-space:pre-wrap;overflow-wrap:anywhere}details{margin:.5em 0}summary{cursor:pointer}small{color:#e1c59e}
-  </style><main><header><h1>Proyecto Arrakis</h1><p>Operaciones de Informa VE</p></header>${content}</main></html>`;
+  @media(max-width:700px){
+    .change-form--with-fields,.policy-controls .change-form{grid-template-columns:minmax(0,1fr)}
+    .policy-controls .change-reason,.policy-controls button{grid-column:auto}
+  }
+  @media(max-width:480px){
+    .report-filters,.change-form{grid-template-columns:minmax(0,1fr)}
+  }
+  </style><main class="${layout}"><header><h1>Proyecto Arrakis</h1><p>Operaciones de Informa VE</p></header>${content}</main></html>`;
 }
 
 export function loginForm() {
-  return page(`<section><h2>Acceso autorizado</h2><form method="post">
+  return page(`<section><h2>Acceso autorizado</h2><form class="login-form" method="post">
     <input type="hidden" name="action" value="login">
     <label>Correo de operador<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
     <label>Contraseña<input name="password" type="password" autocomplete="current-password" maxlength="180" required></label>
     <label>Código de autenticación<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
-    <button>Entrar</button></form></section>`);
+    <button>Entrar</button></form></section>`, "login-layout");
 }
 
 function changeForm(action: string, target: string, label: string, control = "") {
-  return `<form method="post"><input type="hidden" name="action" value="${h(action)}">
+  return `<form class="change-form${control ? " change-form--with-fields" : ""}" method="post"><input type="hidden" name="action" value="${h(action)}">
     ${target ? `<input type="hidden" name="target" value="${h(target)}">` : ""}
-    ${control}<input name="reason" placeholder="Motivo obligatorio" aria-label="Motivo" required minlength="3" maxlength="300">
+    ${control ? `<div class="change-fields">${control}</div>` : ""}<input class="change-reason" name="reason" placeholder="Motivo obligatorio" aria-label="Motivo" required minlength="3" maxlength="300">
     <button>${h(label)}</button></form>`;
 }
 
@@ -120,11 +153,12 @@ export function dashboard(data: Overview, turnstile: string, failed: boolean) {
     </section>
     <section><h2>Disponibilidad observada</h2>
     ${measurements.map(item=>`<p>${h(time(item.happened_at))} · ${h(item.reference)} · ${h(JSON.stringify(item.detail))} · ${h(item.reason)}</p>`).join("") || "<p>Sin mediciones registradas. El acceso desde redes venezolanas sigue sin comprobarse.</p>"}
+    <p><small>Indica la fuente y el momento observado en el motivo.</small></p>
     ${changeForm("availability", "", "Registrar medición", `<label>Red o dependencia<select name="target">
     <option value="hosting">Alojamiento</option><option value="dns">DNS</option><option value="supabase">Supabase</option><option value="cartografia">Cartografía</option>
     <option value="cantv">CANTV</option><option value="movistar">Movistar</option><option value="digitel">Digitel</option><option value="otra_red">Otra red</option></select></label>
-    <label>Resultado<select name="value"><option value="accesible">Accesible</option><option value="no_accesible">No accesible</option><option value="anomalia">Anomalía</option></select></label><small>Indica la fuente y el momento observado en el motivo.</small>`)}</section>
-    <section id="incidencias"><h2>Incidencias</h2><form method="get">
+    <label>Resultado<select name="value"><option value="accesible">Accesible</option><option value="no_accesible">No accesible</option><option value="anomalia">Anomalía</option></select></label>`)}</section>
+    <section id="incidencias"><h2>Incidencias</h2><form class="report-filters" method="get">
     <select name="estado" aria-label="Estado"><option value="">Todos los estados</option><option value="activo">Activas</option>
     <option value="resuelto">Resueltas</option><option value="revision">En revisión</option></select>
     <select name="servicio" aria-label="Servicio"><option value="">Todos los servicios</option>
@@ -132,7 +166,7 @@ export function dashboard(data: Overview, turnstile: string, failed: boolean) {
     ${data.reports.map(reportRow).join("") || "<p>Sin incidencias en esta vista.</p>"}</section>
     <section id="identificadores"><h2>Identificadores seudónimos</h2>
     ${data.actors.map(actor => actorRow(actor, policy)).join("") || "<p>Sin participaciones registradas.</p>"}</section>
-    <section id="politica"><h2>Política y protección</h2>
+    <section id="politica" class="policy-controls"><h2>Política y protección</h2>
     <p>${policy.protection_until && Date.parse(policy.protection_until) > Date.now() ? `Protección hasta ${h(time(policy.protection_until))}` : "Protección reforzada inactiva"}</p>
     ${changeForm("protect", "", "Activar durante 30 minutos")}${changeForm("relax", "", "Desactivar")}
     ${changeForm("automatic", "", "Guardar activación automática", `<label>Automática<select name="value"><option value="false" ${policy.protect_automatically ? "" : "selected"}>No</option><option value="true" ${policy.protect_automatically ? "selected" : ""}>Sí</option></select></label>`)}
