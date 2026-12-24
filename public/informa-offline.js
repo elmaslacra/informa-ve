@@ -2,7 +2,9 @@
 
 const snapshotKey = "informa-ve:snapshot:v1";
 const draftKey = "informa-ve:draft:v1";
-const date = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", dateStyle: "medium", timeStyle: "short" });
+const date = new Intl.DateTimeFormat("es-VE", {
+  timeZone: "America/Caracas", dateStyle: "medium", timeStyle: "short", hourCycle: "h23",
+});
 const snapshotMessage = document.getElementById("snapshot-status");
 const list = document.getElementById("snapshot-list");
 const clear = document.getElementById("clear-snapshot");

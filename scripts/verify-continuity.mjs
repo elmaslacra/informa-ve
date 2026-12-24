@@ -20,7 +20,7 @@ function worker(fetch) {
   vm.runInNewContext(source("public/informa-sw.js"), {
     self: { addEventListener: (key, fn) => { handlers[key] = fn; }, location: { origin }, clients: { claim: async () => {} } },
     caches: {
-      open: async () => cache, keys: async () => ["informa-offline-v0", "informa-offline-v1", "unrelated"],
+      open: async () => cache, keys: async () => ["informa-offline-v1", "informa-offline-v2", "unrelated"],
       delete: async key => removed.push(key),
     },
     URL, Request, Response, fetch,
@@ -48,7 +48,7 @@ test("the worker caches only the offline page and its script", async () => {
   await app.activate();
   assert.deepEqual(app.assets.map(request => request.url), [origin + offlinePage, origin + offlineScript]);
   assert.ok(app.assets.every(request => request.redirect === "error"));
-  assert.deepEqual(app.removed, ["informa-offline-v0"]);
+  assert.deepEqual(app.removed, ["informa-offline-v1"]);
 });
 
 test("offline navigation never intercepts administrative routes, APIs or publication", async () => {
@@ -140,6 +140,7 @@ test("the offline view labels the timestamp, renders report text and can erase t
     },
   });
   assert.match(elements.get("snapshot-status").textContent, /hora de Venezuela\)\./);
+  assert.match(elements.get("snapshot-status").textContent, /\d{2}:\d{2} \(hora de Venezuela\)\./);
   assert.match(elements.get("snapshot-list").children[0].textContent, /<b>Sector A<\/b>/);
   clicks.click();
   assert.equal(storage.contents.size, 0);

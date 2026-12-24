@@ -1,5 +1,5 @@
 const prefix = "informa-offline-";
-const cacheName = prefix + "v1";
+const cacheName = prefix + "v2";
 const offlinePage = "/informa-offline.html";
 const offlineScript = "/informa-offline.js";
 const assets = [offlinePage, offlineScript];
