@@ -1,4 +1,4 @@
-import { serviceDetails, services, type Report, type Service } from "../types/report";
+import { services, type Service } from "../types/report";
 
 const draftKey = "informa-ve:draft:v1";
 const snapshotKey = "informa-ve:snapshot:v1";
@@ -63,20 +63,10 @@ export function discardDraft(draft: Draft): boolean {
   }
 }
 
-export function saveSnapshot(reports: Report[], observedAt: string): boolean {
-  const age = Date.now() - Date.parse(observedAt);
-  if (!(age >= 0 && age < 24 * 60 * 60 * 1000)) return false;
+export function removeSavedConsultation() {
   try {
-    const rows = reports.filter(report => report.status === "activo").slice(0, 100).map(report => ({
-      service: serviceDetails[report.service].label,
-      sector: report.sector,
-      municipality: report.municipality,
-      state: report.state,
-      hour: report.hour,
-    }));
-    localStorage.setItem(snapshotKey, JSON.stringify({ observedAt, rows }));
-    return true;
+    localStorage.removeItem(snapshotKey);
   } catch {
-    return false;
+    // Some browser settings deny access to local storage.
   }
 }

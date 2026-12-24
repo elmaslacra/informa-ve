@@ -1,9 +1,8 @@
 
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import Link from "next/link";
 import { challenge } from "../lib/turnstile-client";
-import { formatReportDuration, participate } from "../lib/supabase";
+import { participate } from "../lib/supabase";
 import { serviceDetails, type Report } from "../types/report";
 
 type Action = "confirm" | "corroborate" | "author_close";
@@ -26,7 +25,8 @@ export default function ReportCard({
     setError("");
     try {
       const turnstileToken = await challenge(turnstile.current, action);
-      onUpdate(await participate({ action, id: report.id, turnstileToken, ...(restorationTime ? { restorationTime } : {}) }));
+      const result = await participate({ action, id: report.id, turnstileToken, ...(restorationTime ? { restorationTime } : {}) });
+      onUpdate("sector" in result ? result : { ...report, status: result.status });
       if (action === "corroborate") setCorroborated(true);
       else setConfirmed(true);
     } catch (issue) {
@@ -51,12 +51,7 @@ export default function ReportCard({
       <p>{serviceDetails[report.service].icon} {serviceDetails[report.service].label}</p>
       <p>Apertura: {report.hour}</p>
       <p><strong>Estado:</strong> {report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
-      {report.closure_source && <p>{report.closure_source === "autor" ? "Cierre comunicado por el autor" : "Cierre corroborado por la comunidad"}</p>}
-      {report.closedAt && <p>Cierre: {report.closedAt}</p>}
-      {report.durationMinutes !== undefined && (
-        <p>Duración: {formatReportDuration(report.durationMinutes)}</p>
-      )}
-      {report.status === "resuelto" ? <Link href="/historial">Ver historial</Link> : (
+      {report.status !== "resuelto" && (
         <div className="report-participation">
           {report.service === "luz" && (
             <button type="button" onClick={() => void record("corroborate")} disabled={pending !== null || corroborated}>

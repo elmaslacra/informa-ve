@@ -23,10 +23,10 @@ async function domains(): Promise<string[] | null> {
 export default async function OfficialDomainsPage() {
   const hosts = await domains();
   return (
-    <main className="history-page">
-      <Link href="/" className="history-back">← Volver al mapa</Link>
-      <header className="history-header"><h1>Dominios oficiales</h1></header>
-      <article className="history-card">
+    <main className="info-page">
+      <Link href="/" className="info-back">← Volver al mapa</Link>
+      <header className="info-header"><h1>Dominios oficiales</h1></header>
+      <article className="info-card">
         <p>Usa las direcciones verificadas en esta lista. Un sitio ajeno a la lista carece de autorización de Informa VE. Para calificar una suplantación hay que examinar el caso.</p>
         {hosts === null
           ? <p role="status">No se pudo consultar la lista completa. La dirección principal conocida es <a href="https://informa-ve.vercel.app/">informa-ve.vercel.app</a>.</p>

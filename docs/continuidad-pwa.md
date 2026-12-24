@@ -1,10 +1,6 @@
-# Consulta y borradores sin conexión
+# Borradores sin conexión
 
-## Consulta guardada
-
-Desde el mapa, abre **Incidencias → Guardar lista sin conexión**. El navegador guarda hasta 100 incidencias activas de la última consulta completada y su fecha en hora de Venezuela. Incluye servicio, sector, municipio, estado y hora del reporte. La vista **Ver consulta guardada** identifica los datos como una copia que puede haber cambiado y permite borrarla. A partir de 24 horas se descarta al volver a consultarla.
-
-El primer acceso necesita conexión. Tras instalarse el service worker, las navegaciones al mapa y al historial muestran la consulta guardada si falla la red. Una respuesta HTTP de Vercel o de Informa VE se respeta, incluidas las páginas de autenticación o de error. Las teselas, el mapa interactivo y el historial en vivo necesitan conexión.
+El mapa y la lista de incidencias activas se consultan en línea. Las versiones anteriores que guardaban una consulta local eliminan su caché al actualizarse. La consulta guardada también se limpia al abrir el mapa en línea.
 
 ## Borrador local
 
@@ -14,9 +10,9 @@ El borrador se descarta al consultar después de 48 horas, al borrarlo explícit
 
 ## Alcance del almacenamiento
 
-Los datos guardados viven en el navegador y están separados por dominio. En un dispositivo compartido, quienes tengan acceso al mismo perfil pueden verlos. El service worker almacena únicamente dos archivos estáticos de consulta desconectada. Las rutas administrativas, las sesiones, las respuestas de las API, las imágenes privadas y los envíos quedan fuera de esa caché. Los navegadores también pueden retirar el almacenamiento local por sus propias políticas.
+Los borradores viven en el navegador y están separados por dominio. En un dispositivo compartido, quienes tengan acceso al mismo perfil pueden verlos. Los navegadores también pueden retirar el almacenamiento local por sus propias políticas.
 
-Prueba reproducible del alcance de caché y de las rutas que pueden mostrar la vista desconectada.
+La prueba comprueba la limpieza de la caché antigua y la conservación del borrador.
 
 ```cmd
 node --test scripts/verify-continuity.mjs

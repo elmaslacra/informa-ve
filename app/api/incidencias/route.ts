@@ -175,6 +175,9 @@ export async function POST(request: Request) {
       const stored = await putComplaintPhoto(url, key, report.id, safePhoto).catch(() => false);
       if (!stored) return error("El reporte quedó guardado. Reintenta el mismo envío para adjuntar la imagen.", 502);
     }
+    if (report.status === "resuelto") {
+      return Response.json({ id: report.id, status: "resuelto" }, { headers: { "Cache-Control": "no-store" } });
+    }
     return Response.json({
       id: report.id,
       sector: report.sector,
@@ -186,28 +189,24 @@ export async function POST(request: Request) {
       description: report.description,
       title: report.title,
       pendingReview: report.status === "activo" && report.hidden_at !== null,
-      closure_source: report.closure_source,
       created_at: report.created_at,
       status: report.status,
-      closed_at: report.closed_at,
     });
   } catch {
     return error("No se pudo contactar con el servicio. Intenta de nuevo.", 502);
   }
 }
 
-export async function GET(request: Request) {
+export async function GET() {
   const url = supabaseOrigin();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return error("La consulta aún no está habilitada.", 503);
   try {
     const endpoint = new URL("/rest/v1/reports", url);
-    endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,title,description,created_at,status,closed_at,closure_source");
+    endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,title,description,created_at,status");
     endpoint.searchParams.set("order", "created_at.desc,id.desc");
     endpoint.searchParams.set("limit", "500");
-    if (new URL(request.url).searchParams.get("estado") === "activo") {
-      endpoint.searchParams.set("status", "eq.activo");
-    }
+    endpoint.searchParams.set("status", "eq.activo");
     const upstream = await fetch(endpoint, {
       headers: keyHeaders(key),
       cache: "no-store",

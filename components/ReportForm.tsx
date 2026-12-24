@@ -127,6 +127,7 @@ export default function ReportForm({
       }, photo instanceof File && photo.size ? photo : undefined);
       if (saved.current) discardDraft(saved.current);
       setRequest(null);
+      if (!("sector" in report)) throw new Error("Este reporte ya fue resuelto. Si el servicio volvió a fallar, publica un reporte nuevo.");
       setSector("");
       setTitle("");
       setDescription("");

@@ -20,9 +20,6 @@ export type Report = {
   lon: number;
   service: Service;
   hour: string;
-  closedAt?: string;
-  closure_source?: "autor" | "comunidad" | null;
-  durationMinutes?: number;
   status?: "activo" | "resuelto";
   description?: string;
 };

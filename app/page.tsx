@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchReports } from "../lib/supabase";
-import { discardDraft, readDraft, saveSnapshot, type Draft } from "../lib/continuity";
+import { discardDraft, readDraft, removeSavedConsultation, type Draft } from "../lib/continuity";
 
 import ReportForm from "../components/ReportForm";
 import ReportCard from "../components/ReportCard";
@@ -39,18 +39,9 @@ export default function Home() {
   const [location, setLocation] = useState<Location | null>(null);
   const [storedDraft, setStoredDraft] = useState<Draft | null>(null);
   const [resumedDraft, setResumedDraft] = useState<Draft>();
-  const [lastQuery, setLastQuery] = useState<{ reports: Report[]; observedAt: string }>();
-  const [snapshotNotice, setSnapshotNotice] = useState("");
-  const [offlinePageReady, setOfflinePageReady] = useState(false);
-
   useEffect(() => {
     const controller = new AbortController();
-    if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/informa-sw.js", { updateViaCache: "none" })
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => { if (!controller.signal.aborted) setOfflinePageReady(true); })
-        .catch(() => undefined);
-    }
+    removeSavedConsultation();
     const point = new URLSearchParams(window.location.search).get("punto");
     if (point && /^-?\d{1,2}(?:\.\d{1,6})?,-?\d{1,3}(?:\.\d{1,6})?$/.test(point)) {
       const [lat, lon] = point.split(",").map(Number);
@@ -62,7 +53,6 @@ export default function Home() {
       .then((rows) => {
         if (controller.signal.aborted) return;
         setReports(rows);
-        setLastQuery({ reports: rows, observedAt: new Date().toISOString() });
       })
       .catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -135,7 +125,6 @@ export default function Home() {
           + Reportar
         </button>
       </nav>
-      <Link className="map-history" href="/historial" prefetch={false}>Historial</Link>
 
       {panel && (
         <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>
@@ -166,18 +155,6 @@ export default function Home() {
                   <span>{report.municipality}, {report.state} · {serviceDetails[report.service].label}</span>
                 </button>
               ))}
-              <div className="continuity-actions">
-                <button type="button" disabled={!lastQuery} onClick={() => {
-                  if (lastQuery) {
-                    const availability = offlinePageReady ? "" : " La apertura sin conexión todavía no está disponible.";
-                    setSnapshotNotice(saveSnapshot(lastQuery.reports, lastQuery.observedAt)
-                      ? "Lista guardada durante 24 horas desde la consulta." + availability
-                      : "No se pudo guardar la consulta. Recarga el mapa y vuelve a intentar.");
-                  }
-                }}>Guardar lista sin conexión</button>
-                <a href="/informa-offline.html">Ver consulta guardada</a>
-              </div>
-              {snapshotNotice && <p role="status">{snapshotNotice}</p>}
             </>
           )}
           {panel === "detail" && selected && (

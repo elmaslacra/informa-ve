@@ -5,18 +5,18 @@ export const metadata: Metadata = { title: "Por qué existimos · Informa VE" };
 
 export default function WhyPage() {
   return (
-    <main className="history-page">
-      <Link href="/" className="history-back">← Volver al mapa</Link>
-      <header className="history-header">
+    <main className="info-page">
+      <Link href="/" className="info-back">← Volver al mapa</Link>
+      <header className="info-header">
         <h1>Por qué existimos</h1>
         <p><strong>Informa VE: para darte voz, no necesitamos saber tu nombre.</strong></p>
       </header>
-      <article className="history-card">
+      <article className="info-card">
         <h2>Información de la comunidad</h2>
-        <p>Informa VE es un proyecto ciudadano independiente. Queremos que cualquier persona en Venezuela pueda informar sobre sus servicios públicos y consultar qué ha pasado en su zona, independientemente de su ideología política.</p>
-        <h2>Cómo se construye el historial</h2>
+        <p>Informa VE es un proyecto ciudadano independiente. Queremos que cualquier persona en Venezuela pueda informar sobre sus servicios públicos y consultar las incidencias abiertas de su zona, independientemente de su ideología política.</p>
+        <h2>Cómo se revisan las incidencias</h2>
         <p>Las personas reportan y marcan el lugar de la incidencia en el mapa. El autor puede comunicar el regreso del servicio. El cierre comunitario requiere tres navegadores elegibles. Los votos y los tiempos son aportes ciudadanos. Tres identificadores distintos pueden pertenecer a la misma persona.</p>
-        <p>Limitamos la participación repetida, separamos los cierres breves para revisión y moderamos las denuncias de otras incidencias. Una interrupción breve puede ser real y recuperarse en el historial tras revisión.</p>
+        <p>Limitamos la participación repetida, separamos los cierres breves para revisión y moderamos las denuncias de otras incidencias. Los reportes resueltos se conservan para consulta autorizada.</p>
         <h2>Privacidad</h2>
         <p>Puedes participar sin cuenta, nombre, correo, teléfono, documento o permiso de GPS personal. Guardamos en el navegador un identificador aleatorio y registramos en el servidor una representación seudónima, la primera participación y las acciones asociadas. Borrar los datos del navegador o cambiar de dominio cambia el identificador.</p>
         <p>No vendemos datos personales ni almacenamos las IP de los ciudadanos en la base de Informa VE. El punto marcado, el sector, el texto y las horas pueden verse públicamente cuando el reporte es visible. Evita incluir direcciones personales o información identificativa en el texto.</p>

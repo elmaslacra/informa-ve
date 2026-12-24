@@ -10,7 +10,7 @@ La caja Hora de Venezuela muestra la fecha completa y la hora en formato de 24 h
 
 Pulsa **Incidencias** para consultar los reportes activos. Puedes filtrar por Electricidad, Agua, Aseo urbano, Gas u Otra incidencia. En áreas con muchos marcadores, toca un grupo para acercarte. El detalle muestra el municipio, el servicio y el estado.
 
-Pulsa **Historial** en la parte superior derecha del mapa para abrir la página de reportes resueltos. En los cortes de luz verás el lugar, la fecha y hora del corte y del regreso según los usuarios, y cuántos navegadores corroboraron que faltaba el servicio. Cada navegador aporta una corroboración al mismo corte. El reporte inicial se registra por su cuenta. Si nadie facilitó alguna de las horas, se muestra la hora de publicación o de confirmación, según corresponda.
+Cuando se resuelve una incidencia, deja de aparecer en el mapa y en la lista pública. El registro queda disponible para consulta autorizada.
 
 ## Publicar una incidencia
 
@@ -23,7 +23,7 @@ Ejemplo de descripción para un entorno de pruebas: «PRUEBA. El suministro dej�
 
 ## Confirmar que volvió el servicio
 
-En un corte abierto de electricidad, pulsa **Corroborar que no hay luz** si puedes confirmar el corte que reportó otro navegador. Cuando vuelva el servicio, usa **Confirmar restablecimiento**. Puedes indicar cuándo volvió la luz. La incidencia se cierra con tres confirmaciones desde navegadores distintos. El historial usa la hora central entre las horas de regreso aportadas, o la menor si hay dos.
+En un corte abierto de electricidad, pulsa **Corroborar que no hay luz** si puedes confirmar el corte que reportó otro navegador. Cuando vuelva el servicio, usa **Confirmar restablecimiento**. Puedes indicar cuándo volvió la luz. La incidencia se puede cerrar con tres confirmaciones de navegadores distintos. Las horas aportadas se conservan de forma privada.
 
 ## Privacidad e instalación
 

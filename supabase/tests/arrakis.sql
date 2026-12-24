@@ -80,6 +80,7 @@ begin
   perform public.arrakis_resolve_own(owner_actor,third_short_id,null);
   assert exists (select 1 from informa_private.arrakis_audit where event='review_repeated_author_closures' and reference=owner_actor);
   assert not (select blocked from informa_private.arrakis_actors where actor=owner_actor);
+  perform public.submit_national_incidence(fresh,gen_random_uuid(),'agua','Libertador','[ARRAKIS SQL] Visible',10.50,-66.90,'','Distrito Capital',null,null);
   update informa_private.arrakis_policy set protection_until=now()+interval '30 minutes';
   result:=public.submit_national_incidence(other,protected_id,'gas','Libertador','[ARRAKIS SQL] Protegida',10.49,-66.91,'','Distrito Capital',null,null);
   assert result.hidden_at is not null;
@@ -99,7 +100,8 @@ end $$;
 set local role anon;
 do $$
 begin
-  assert (select count(*) from public.reports where sector='[ARRAKIS SQL] Sur')=1;
+  assert not exists(select 1 from public.reports where status='resuelto');
+  assert exists(select 1 from public.reports where sector='[ARRAKIS SQL] Visible' and status='activo');
   assert not exists(select 1 from public.reports where sector='[ARRAKIS SQL] Protegida');
 end $$;
 reset role;
@@ -107,6 +109,8 @@ reset role;
 set local role authenticated;
 do $$
 begin
+  assert not exists(select 1 from public.reports where status='resuelto');
+  assert exists(select 1 from public.reports where sector='[ARRAKIS SQL] Visible' and status='activo');
   begin
     perform public.arrakis_overview(null,null);
     raise exception 'Sesión sin autorización obtuvo el panel';
@@ -138,8 +142,10 @@ begin
   exception when sqlstate 'PT404' then null;
   end;
   perform set_config('request.jwt.claims',jsonb_build_object('sub',operator_id,'session_id',session_id,'aal','aal2','iat',extract(epoch from now())::bigint)::text,true);
-  summary:=public.arrakis_overview(null,null);
+  summary:=public.arrakis_overview('resuelto',null);
   assert jsonb_typeof(summary->'reports')='array';
+  assert exists(select 1 from jsonb_array_elements(summary->'reports') as r
+    where r->>'sector'='[ARRAKIS SQL] Sur' and r->>'closure_source'='comunidad' and r->>'closed_at' is not null);
   assert jsonb_typeof(summary->'domains')='array';
   perform public.arrakis_manage('setting','minimum_public_minutes','Prueba reversible de auditoría','6');
   assert (select minimum_public_minutes from informa_private.arrakis_policy)=6;
