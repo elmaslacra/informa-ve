@@ -132,6 +132,9 @@ export async function POST(request: Request) {
     }
     if (!response.ok) return error("No se pudo guardar tu participación. Intenta de nuevo.", 502);
     const report = await response.json();
+    if (report.status === "resuelto") {
+      return Response.json({ id: report.id, status: "resuelto" }, { headers: { "Cache-Control": "no-store" } });
+    }
     return Response.json({
       id: report.id,
       sector: report.sector,
@@ -145,25 +148,22 @@ export async function POST(request: Request) {
       pendingReview: report.service === "otra" && report.hidden_at !== null,
       created_at: report.created_at,
       status: report.status,
-      closed_at: report.closed_at,
     });
   } catch {
     return error("No se pudo contactar con el servicio. Intenta de nuevo.", 502);
   }
 }
 
-export async function GET(request: Request) {
+export async function GET() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return error("La consulta aún no está habilitada.", 503);
   try {
     const endpoint = new URL("/rest/v1/reports", url);
-    endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,title,description,created_at,status,closed_at");
+    endpoint.searchParams.set("select", "id,sector,municipality,state,service,lat,lon,title,description,created_at,status");
     endpoint.searchParams.set("order", "created_at.desc,id.desc");
     endpoint.searchParams.set("limit", "500");
-    if (new URL(request.url).searchParams.get("estado") === "activo") {
-      endpoint.searchParams.set("status", "eq.activo");
-    }
+    endpoint.searchParams.set("status", "eq.activo");
     const upstream = await fetch(endpoint, {
       headers: { apikey: key },
       cache: "no-store",

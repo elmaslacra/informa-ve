@@ -20,8 +20,6 @@ export type Report = {
   lon: number;
   service: Service;
   hour: string;
-  closedAt?: string;
-  durationMinutes?: number;
   status?: "activo" | "resuelto";
   description?: string;
 };

@@ -1,8 +1,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import Link from "next/link";
-import { formatReportDuration, participate } from "../lib/supabase";
+import { participate } from "../lib/supabase";
 import { serviceDetails, type Report } from "../types/report";
 
 export default function ReportCard({
@@ -21,7 +20,8 @@ export default function ReportCard({
     setPending(action);
     setError("");
     try {
-      onUpdate(await participate({ action, id: report.id, ...(restorationTime ? { restorationTime } : {}) }));
+      const result = await participate({ action, id: report.id, ...(restorationTime ? { restorationTime } : {}) });
+      onUpdate("sector" in result ? result : { ...report, status: result.status });
       if (action === "confirm") setConfirmed(true);
       else setCorroborated(true);
     } catch (issue) {
@@ -44,11 +44,7 @@ export default function ReportCard({
       <p>{serviceDetails[report.service].icon} {serviceDetails[report.service].label}</p>
       <p>Apertura: {report.hour}</p>
       <p><strong>Estado:</strong> {report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
-      {report.closedAt && <p>Cierre: {report.closedAt}</p>}
-      {report.durationMinutes !== undefined && (
-        <p>Duración: {formatReportDuration(report.durationMinutes)}</p>
-      )}
-      {report.status === "resuelto" ? <Link href="/historial">Ver historial</Link> : (
+      {report.status !== "resuelto" && (
         <div className="report-participation">
           {report.service === "luz" && (
             <button type="button" onClick={() => void record("corroborate")} disabled={pending !== null || corroborated}>

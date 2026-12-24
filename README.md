@@ -2,6 +2,8 @@
 
 Mapa ciudadano independiente para reportar incidencias de electricidad, agua, aseo urbano y gas en Venezuela. Las denuncias de otras incidencias pasan por revisión.
 
+El mapa y la API pública muestran las incidencias abiertas. Los registros de incidencias resueltas se conservan para consulta autorizada.
+
 - [Sitio oficial](https://informa-ve.vercel.app/)
 - Rama principal `main`
 

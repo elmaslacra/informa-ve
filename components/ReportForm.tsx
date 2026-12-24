@@ -79,6 +79,7 @@ export default function ReportForm({
         ...(outageTime ? { outageTime } : {}),
       });
       setRequest(null);
+      if (!("sector" in report)) throw new Error("Este reporte ya fue resuelto. Si el servicio volvió a fallar, publica un reporte nuevo.");
       setSector("");
       setTitle("");
       setDescription("");

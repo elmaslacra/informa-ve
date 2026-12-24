@@ -2,7 +2,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchReports } from "../lib/supabase";
 
@@ -98,7 +97,6 @@ export default function Home() {
           + Reportar
         </button>
       </nav>
-      <Link className="map-history" href="/historial" prefetch={false}>Historial</Link>
 
       {panel && (
         <aside className={choosingLocation ? "map-instruction" : "map-sheet"}>
