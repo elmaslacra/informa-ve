@@ -6,7 +6,8 @@ import { turnstileStatus } from "../../lib/turnstile-server";
 
 const headers = {
   "Cache-Control": "private, no-store",
-  "Referrer-Policy": "no-referrer",
+  // Keep the browser's Origin on form submissions without sending the private path as a referrer.
+  "Referrer-Policy": "strict-origin",
   "X-Robots-Tag": "noindex, nofollow, noarchive",
   "X-Content-Type-Options": "nosniff",
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
