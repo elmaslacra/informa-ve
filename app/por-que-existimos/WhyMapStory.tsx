@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Feature, MultiPolygon, Polygon } from "geojson";
+import type { MultiPolygon } from "geojson";
 import type { FilterSpecification, Map as LibreMap, Marker as LibreMarker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { caracasMapCenter, libertyMapStyle } from "../../lib/mapStyle";
@@ -11,27 +11,10 @@ import type { Service } from "../../types/report";
 import styles from "./story.module.css";
 
 type Point = [number, number];
-type Scene = { center: Point; zoom: number; pitch: number; shade: number; report: number };
+type Scene = { center: Point; zoom: number; pitch: number; report: number };
 
 // Illustrative geometry. The story neither reads nor publishes real reports.
 const affectedPoint: Point = [-66.86545, 10.49328];
-const radiusInLatitude = 0.0025;
-const radiusInLongitude = radiusInLatitude / Math.cos(affectedPoint[1] * Math.PI / 180);
-const circleRing: Point[] = Array.from({ length: 64 }, (_, index) => {
-  const angle = 2 * Math.PI * index / 64;
-  return [
-    affectedPoint[0] + Math.cos(angle) * radiusInLongitude,
-    affectedPoint[1] + Math.sin(angle) * radiusInLatitude,
-  ];
-});
-const affectedArea: Feature<Polygon> = {
-  type: "Feature",
-  properties: {},
-  geometry: {
-    type: "Polygon",
-    coordinates: [[...circleRing, circleRing[0]]],
-  },
-};
 const corroborationPoints: Point[] = [
   [-66.86656, 10.49413], [-66.86435, 10.49422], [-66.86501, 10.49204],
 ];
@@ -41,36 +24,15 @@ const venezuela: MultiPolygon = {
   type: "MultiPolygon",
   coordinates: outsideVenezuela.geometry.coordinates.slice(1).map(ring => [ring]),
 };
-const opening: Scene = { center: caracasMapCenter, zoom: 12.35, pitch: 0, shade: 0, report: 0 };
-const blackout: Scene = { center: affectedPoint, zoom: 15.05, pitch: 13, shade: 0.28, report: 0 };
+const opening: Scene = { center: caracasMapCenter, zoom: 12.35, pitch: 0, report: 0 };
+const blackout: Scene = { center: affectedPoint, zoom: 15.05, pitch: 13, report: 0 };
 const report: Scene = { ...blackout, zoom: 15.45, pitch: 16, report: 1 };
 const corroborated: Scene = { ...report, zoom: 15.65 };
-const restored: Scene = { ...corroborated, pitch: 12, shade: 0, report: 0 };
+const restored: Scene = { ...corroborated, pitch: 12, report: 0 };
 
-const shadeLayer = "story-outage";
-const edgeLayer = "story-outage-edge";
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
-
-function installOutageLayer(map: LibreMap) {
-  const firstLabel = map.getStyle().layers.find(layer => layer.type === "symbol")?.id;
-  map.addSource(shadeLayer, { type: "geojson", data: affectedArea });
-  map.addLayer({
-    id: shadeLayer, source: shadeLayer, type: "fill",
-    paint: {
-      "fill-color": "#425862", "fill-opacity": 0,
-      "fill-opacity-transition": { duration: 0, delay: 0 },
-    },
-  }, firstLabel);
-  map.addLayer({
-    id: edgeLayer, source: shadeLayer, type: "line",
-    paint: {
-      "line-color": "#425862", "line-opacity": 0, "line-width": 1.5,
-      "line-opacity-transition": { duration: 0, delay: 0 },
-    },
-  }, firstLabel);
-}
 
 function installMobileClosingStyle(map: LibreMap) {
   const layers = map.getStyle().layers;
@@ -222,9 +184,6 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
         pitch: lerp(current.pitch, following.pitch, blend),
         padding,
       });
-      const shade = lerp(current.shade, following.shade, blend);
-      map.setPaintProperty(shadeLayer, "fill-opacity", shade);
-      map.setPaintProperty(edgeLayer, "line-opacity", shade * 1.55);
       reportMarker?.setOpacity(lerp(current.report, following.report, blend), 0);
       const corroborationFade = 1 - ease(clamp((progress - 3.28) / 0.72));
       corroborationMarkers.forEach((marker, index) => {
@@ -281,7 +240,6 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
           window.clearTimeout(timeout);
           try {
             focusOnVenezuela = installMobileClosingStyle(instance);
-            installOutageLayer(instance);
             function mountMarker(service: Service, point: Point, large = false) {
               const element = serviceCanvas(service, large ? 38 : 27);
               element.className = large ? `${styles.marker} ${styles.largeMarker}` : styles.marker;
