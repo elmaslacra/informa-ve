@@ -137,7 +137,6 @@ button, input, select, textarea { font: inherit; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .filters button, .report-service { display: inline-flex; align-items: center; gap: 5px; }
 .service-icon { width: 19px; height: 19px; flex: none; }
-.filters button[aria-pressed="true"] .service-icon { filter: brightness(0) invert(1); }
 
 .report-list-item {
   display: grid;

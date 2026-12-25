@@ -1,9 +1,9 @@
 export const serviceDetails = {
-  luz: { label: "Electricidad", color: "#a05b17" },
-  agua: { label: "Agua", color: "#276b8b" },
-  aseo: { label: "Aseo urbano", color: "#357052" },
-  gas: { label: "Gas", color: "#874e66" },
-  otra: { label: "Otra incidencia", color: "#5c5780" },
+  luz: { label: "Electricidad", color: "#b36a19" },
+  agua: { label: "Agua", color: "#2c75ad" },
+  aseo: { label: "Aseo urbano", color: "#368051" },
+  gas: { label: "Gas", color: "#ad5067" },
+  otra: { label: "Otra incidencia", color: "#7656a0" },
 } as const;
 
 export type Service = keyof typeof serviceDetails;

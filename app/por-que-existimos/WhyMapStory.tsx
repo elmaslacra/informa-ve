@@ -37,6 +37,8 @@ const corroborationPoints: Point[] = [
 ];
 const closingCenter: Point = [-66.7, 8.75];
 const closingLongitudeSpan = 23.25;
+const closingServicesCenter: Point = [-66.5, 7.2];
+const closingServices: Service[] = ["luz", "agua", "aseo"];
 const venezuela: MultiPolygon = {
   type: "MultiPolygon",
   coordinates: outsideVenezuela.geometry.coordinates.slice(1).map(ring => [ring]),
@@ -46,11 +48,6 @@ const blackout: Scene = { center: affectedPoint, zoom: 15.05, pitch: 13, shade: 
 const report: Scene = { ...blackout, zoom: 15.45, pitch: 16, report: 1 };
 const corroborated: Scene = { ...report, zoom: 15.65 };
 const restored: Scene = { ...corroborated, pitch: 12, shade: 0, report: 0 };
-const serviceExamples: { service: Service; point: Point }[] = [
-  { service: "luz", point: [-71.62, 10.65] },
-  { service: "agua", point: [-68.0, 10.2] },
-  { service: "aseo", point: [-64.67, 10.14] },
-];
 
 const shadeLayer = "story-outage";
 const edgeLayer = "story-outage-edge";
@@ -105,17 +102,19 @@ function installMobileClosingStyle(map: LibreMap) {
       // Liberty's overview labels use expression filters.
       const localFilter = filter === undefined ? insideVenezuela : ["all", filter, insideVenezuela] as FilterSpecification;
       map.setFilter(layer.id, focused ? localFilter : filter);
+      if (layer.id.startsWith("label_country_")) {
+        // Keep the country name clear of the row of icons on short screens.
+        map.setPaintProperty(layer.id, "text-translate", focused ? [0, -13] : layer.paint?.["text-translate"]);
+      }
     }
     map.setLayoutProperty(outlineId, "visibility", focused ? "visible" : "none");
     visible = focused;
   };
 }
 
-function markerElement(service: Service, large = false) {
+function serviceCanvas(service: Service, size: number) {
   const element = document.createElement("canvas");
-  element.className = styles.marker;
-  if (large) element.classList.add(styles.largeMarker);
-  paintServiceIcon(element, service, large ? 38 : 27, true);
+  paintServiceIcon(element, service, size, true);
   element.setAttribute("aria-hidden", "true");
   return element;
 }
@@ -139,8 +138,8 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     let map: LibreMap | undefined;
     let focusOnVenezuela: ((focused: boolean) => void) | undefined;
     let reportMarker: LibreMarker | undefined;
+    let closingMarker: LibreMarker | undefined;
     const corroborationMarkers: LibreMarker[] = [];
-    const serviceMarkers: LibreMarker[] = [];
     let animationFrame = 0;
     let ready = false;
     let lastProgress = Number.NaN;
@@ -217,8 +216,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
         const reveal = ease(clamp((progress - 2.45 - index * 0.15) / 0.22));
         marker.setOpacity(reveal * corroborationFade, 0);
       });
-      const serviceVisibility = ease(clamp((progress - 4.82) / 0.18));
-      for (const marker of serviceMarkers) marker.setOpacity(serviceVisibility, 0);
+      closingMarker?.setOpacity(ease(clamp((progress - 4.82) / 0.18)), 0);
     }
 
     function scheduleFrame() {
@@ -229,7 +227,8 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
       ready = false;
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
       reportMarker?.remove();
-      for (const marker of [...corroborationMarkers, ...serviceMarkers]) marker.remove();
+      closingMarker?.remove();
+      for (const marker of corroborationMarkers) marker.remove();
       map?.remove();
       map = undefined;
     }
@@ -270,16 +269,22 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
             focusOnVenezuela = installMobileClosingStyle(instance);
             installOutageLayer(instance);
             function mountMarker(service: Service, point: Point, large = false) {
-              return new Marker({ element: markerElement(service, large), opacity: 0, opacityWhenCovered: 0 })
+              const element = serviceCanvas(service, large ? 38 : 27);
+              element.className = large ? `${styles.marker} ${styles.largeMarker}` : styles.marker;
+              return new Marker({ element, opacity: 0, opacityWhenCovered: 0 })
                 .setLngLat(point).addTo(instance);
             }
             reportMarker = mountMarker("luz", affectedPoint, true);
             for (const point of corroborationPoints) {
               corroborationMarkers.push(mountMarker("luz", point));
             }
-            for (const { service, point } of serviceExamples) {
-              serviceMarkers.push(mountMarker(service, point));
-            }
+            // Anchor the entire row inland so its center stays on Venezuela as the map fits the screen.
+            const element = document.createElement("div");
+            element.className = styles.closingMarkers;
+            element.setAttribute("aria-hidden", "true");
+            element.append(...closingServices.map(service => serviceCanvas(service, 42)));
+            closingMarker = new Marker({ element, opacity: 0, opacityWhenCovered: 0 })
+              .setLngLat(closingServicesCenter).addTo(instance);
             ready = true;
             renderFrame();
             setMapState("ready");
