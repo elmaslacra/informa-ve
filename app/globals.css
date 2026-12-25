@@ -229,6 +229,11 @@ button, input, select, textarea { font: inherit; }
   box-shadow: var(--shadow);
 }
 
+.map-header, .venezuela-clock, .zone-search input {
+  background: rgb(255 255 255 / 82%);
+  backdrop-filter: blur(8px);
+}
+
 .zone-search input {
   padding: 11px 14px;
   color: #172e32;
