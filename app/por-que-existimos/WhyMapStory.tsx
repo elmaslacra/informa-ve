@@ -127,11 +127,14 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
   useEffect(() => {
     const container = containerRef.current;
     const track = trackRef.current;
-    if (!container || !track) return;
+    const story = track?.parentElement;
+    if (!container || !track || !story) return;
+    const page = story.closest("main");
 
     const chapters = [...track.querySelectorAll<HTMLElement>("[data-story-step]")];
+    const copyBlocks = chapters.map(chapter => chapter.querySelector<HTMLElement>("[data-story-copy]"));
     const closingChapter = chapters.at(-1);
-    const closingCard = closingChapter?.querySelector<HTMLElement>("[data-story-card]");
+    const closingCopy = copyBlocks.at(-1);
     const mobileLayout = window.matchMedia("(max-width: 759px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let active = true;
@@ -149,14 +152,14 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
 
     function renderFrame() {
       animationFrame = 0;
-      if (!container || !track || !map || !ready) return;
+      if (!container || !track || !story || !map || !ready) return;
       const { width, height, top } = container.getBoundingClientRect();
       if (!width || !height) return;
 
       const mobile = mobileLayout.matches;
-      // On phones, fit the country in the portion of the map above the final card.
-      const closingMapHeight = mobile && closingChapter && closingCard
-        ? Math.max(1, Math.min(height, closingCard.offsetTop - closingChapter.offsetTop))
+      // On phones, fit the country in the portion of the map above the closing text.
+      const closingMapHeight = mobile && closingCopy
+        ? Math.max(1, Math.min(height, closingCopy.offsetTop))
         : height;
       const focus = top + height / 2 - track.getBoundingClientRect().top;
       const centers = chapters.map(chapter => {
@@ -194,8 +197,28 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
       ];
       const step = Math.floor(progress);
       const current = scenes[step];
-      const following = scenes[Math.min(step + 1, scenes.length - 1)];
+      const followingStep = Math.min(step + 1, scenes.length - 1);
+      const following = scenes[followingStep];
       const blend = ease(progress - step);
+
+      // The copy reaches its reading position while the corresponding map view is in focus.
+      copyBlocks.forEach((element, index) => {
+        const distance = index - progress;
+        const visibility = 1 - ease(clamp((Math.abs(distance) - 0.19) / 0.30));
+        element?.style.setProperty("--copy-opacity", visibility.toFixed(3));
+        element?.style.setProperty("--copy-shift", `${Math.round(Math.max(-1, Math.min(1, distance)) * 30)}px`);
+      });
+      const night = ease(clamp((progress - 0.22) / 0.56)) * (1 - ease(clamp((progress - 3.22) / 0.56)));
+      story.style.setProperty("--night", `${(night * 100).toFixed(1)}%`);
+      page?.classList.toggle(styles.night, night >= 0.5);
+      story.style.setProperty("--map-brightness", lerp(1, 0.46, night).toFixed(3));
+      story.style.setProperty("--map-saturation", lerp(1, 0.68, night).toFixed(3));
+      story.style.setProperty("--closing", `${(closingProgress * 100).toFixed(1)}%`);
+      if (mobile) {
+        const copyTop = lerp(copyBlocks[step]?.offsetTop ?? height, copyBlocks[followingStep]?.offsetTop ?? height, blend);
+        story.style.setProperty("--copy-start", `${(clamp(copyTop / height) * 100).toFixed(1)}%`);
+      }
+
       const atOverview = step === scenes.length - 2;
       // Pull back from Caracas before panning across the country.
       const pan = atOverview ? ease(clamp((progress - step - 0.32) / 0.68)) : blend;
@@ -225,6 +248,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
 
     function releaseMap() {
       ready = false;
+      page?.classList.remove(styles.night);
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
       reportMarker?.remove();
       closingMarker?.remove();
@@ -244,7 +268,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     const observer = new ResizeObserver(scheduleFrame);
     observer.observe(container);
     observer.observe(track);
-    if (closingCard) observer.observe(closingCard);
+    if (closingCopy) observer.observe(closingCopy);
     window.addEventListener("scroll", scheduleFrame, { passive: true });
     reducedMotion.addEventListener("change", scheduleFrame);
 

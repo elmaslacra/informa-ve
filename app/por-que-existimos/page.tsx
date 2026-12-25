@@ -17,39 +17,39 @@ export default function WhyPage() {
       </header>
       <WhyMapStory>
         <section className={styles.chapter} data-story-step>
-          <div className={`${styles.card} ${styles.hero}`}>
+          <div className={`${styles.copy} ${styles.hero}`} data-story-copy>
             <p className={styles.eyebrow}>La idea detrás del mapa</p>
             <h1>¿Se fue la luz solo en tu calle?</h1>
             <p>A veces esa es la primera pregunta. Desliza para ver cómo una comunidad puede responderla.</p>
             <a className={styles.textLink} href="#quienes-somos">Conocer el proyecto</a>
           </div>
         </section>
-        <section id="el-corte" className={styles.chapter} data-story-step>
-          <div className={styles.card}>
+        <section id="el-corte" className={styles.chapter} data-story-step data-tone="night">
+          <div className={styles.copy} data-story-copy>
             <h2>Unas manzanas se quedan sin luz.</h2>
             <p>Desde casa es difícil saber si el corte afecta a tu calle o a todo el sector.</p>
           </div>
         </section>
-        <section id="el-reporte" className={styles.chapter} data-story-step>
-          <div className={styles.card}>
+        <section id="el-reporte" className={styles.chapter} data-story-step data-tone="night">
+          <div className={styles.copy} data-story-copy>
             <h2>Alguien marca el lugar.</h2>
             <p>Elige el servicio y toca el punto afectado. Puedes reportar sin crear una cuenta ni dar acceso a tu GPS.</p>
           </div>
         </section>
-        <section id="la-comunidad" className={styles.chapter} data-story-step>
-          <div className={styles.card}>
+        <section id="la-comunidad" className={styles.chapter} data-story-step data-tone="night">
+          <div className={styles.copy} data-story-copy>
             <h2>La comunidad aporta lo que observa.</h2>
             <p>Tu reporte ayuda a que otras personas ubiquen el corte. Si siguen sin luz, pueden corroborarlo.</p>
           </div>
         </section>
         <section id="el-restablecimiento" className={styles.chapter} data-story-step>
-          <div className={styles.card}>
+          <div className={styles.copy} data-story-copy>
             <h2>Vuelve el servicio.</h2>
             <p>El autor puede comunicar el regreso. La comunidad también puede cerrar el reporte con tres confirmaciones de navegadores elegibles. Al resolverse, el reporte sale del mapa público.</p>
           </div>
         </section>
         <section id="quienes-somos" className={`${styles.chapter} ${styles.closingChapter}`} data-story-step>
-          <div className={`${styles.card} ${styles.hero}`} data-story-card>
+          <div className={`${styles.copy} ${styles.hero}`} data-story-copy>
             <p className={styles.eyebrow}>Un proyecto ciudadano</p>
             <h2>Para darte voz, no necesitamos saber tu nombre.</h2>
             <p>Informa VE es un proyecto ciudadano independiente. Cualquier comunidad de Venezuela puede informar sobre electricidad, agua, aseo urbano y gas, sea cual sea su ideología política.</p>

@@ -17,8 +17,8 @@ button, input, select, textarea { font: inherit; }
   height: 100dvh;
   overflow: hidden;
   --edge: 16px;
-  --surface: #fff;
-  --shadow: 0 4px 24px #172e3226;
+  --surface: #fffffff7;
+  --shadow: 0 1px 2px #172e320d, 0 8px 28px #172e321a;
 }
 
 .map-stage, .vector-map, .raster-map {
@@ -40,6 +40,7 @@ button, input, select, textarea { font: inherit; }
   position: absolute;
   background: var(--surface);
   box-shadow: var(--shadow);
+  border: 1px solid #22454116;
   border-radius: 16px;
 }
 
@@ -61,7 +62,12 @@ button, input, select, textarea { font: inherit; }
   font-size: .82rem;
 }
 
-.map-header a { color: #174e50; }
+.map-header a {
+  color: #315b56;
+  text-decoration-color: #315b5660;
+  text-underline-offset: 3px;
+}
+.map-header a:hover { text-decoration-color: currentColor; }
 
 .venezuela-clock {
   top: var(--edge);
@@ -104,6 +110,12 @@ button, input, select, textarea { font: inherit; }
 }
 
 .map-shell button:disabled { opacity: .55; cursor: not-allowed; }
+
+.map-shell :is(.map-actions, .map-sheet, .zone-results) button:not(:disabled, [aria-pressed="true"], .map-primary, [type="submit"]):hover {
+  border-color: #90b0a7;
+  background: #f0f7f4;
+}
+.map-shell .map-actions .map-primary:hover { background: #123f41; }
 
 .map-shell :is(a,button,input,select,textarea):focus-visible {
   outline: 3px solid #ca7a1a;
@@ -213,7 +225,7 @@ button, input, select, textarea { font: inherit; }
   width: 100%;
   border: 1px solid #d5e0dc;
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 
@@ -241,6 +253,16 @@ button, input, select, textarea { font: inherit; }
 }
 
 .zone-results li + li { margin-top: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-shell :is(.map-sheet, .map-instruction, .zone-results) { animation: map-panel-in 180ms ease-out both; }
+  .map-shell :is(.map-actions, .map-sheet, .zone-results) button { transition: background-color 140ms, border-color 140ms; }
+}
+
+@keyframes map-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 .zone-results button {
   display: grid;
