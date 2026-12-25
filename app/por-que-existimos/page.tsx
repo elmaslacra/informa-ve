@@ -48,8 +48,8 @@ export default function WhyPage() {
             <p>El autor puede comunicar el regreso. La comunidad también puede cerrar el reporte con tres confirmaciones de navegadores elegibles. Al resolverse, el reporte sale del mapa público.</p>
           </div>
         </section>
-        <section id="quienes-somos" className={styles.chapter} data-story-step>
-          <div className={`${styles.card} ${styles.hero}`}>
+        <section id="quienes-somos" className={`${styles.chapter} ${styles.closingChapter}`} data-story-step>
+          <div className={`${styles.card} ${styles.hero}`} data-story-card>
             <p className={styles.eyebrow}>Quiénes somos</p>
             <h2>Para darte voz, no necesitamos saber tu nombre.</h2>
             <p>Informa VE es un proyecto ciudadano independiente. Cualquier comunidad de Venezuela puede informar sobre electricidad, agua, aseo urbano y gas, sea cual sea su ideología política.</p>

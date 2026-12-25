@@ -244,6 +244,9 @@
     justify-items: stretch;
     padding-block: 62px 38px;
   }
+  .story:not([data-map-state="unavailable"]) .closingChapter {
+    padding-top: clamp(180px, 30svh, 245px);
+  }
   .card {
     width: 100%;
     padding: 19px;

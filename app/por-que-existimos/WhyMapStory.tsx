@@ -5,6 +5,7 @@ import type { Feature, Polygon } from "geojson";
 import type { Map as LibreMap, Marker as LibreMarker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { caracasMapCenter, libertyMapStyle } from "../../lib/mapStyle";
+import { nationalMapView } from "../../lib/venezuelaBoundary";
 import { serviceDetails, type Service } from "../../types/report";
 import styles from "./story.module.css";
 
@@ -93,6 +94,9 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     if (!container || !track) return;
 
     const chapters = [...track.querySelectorAll<HTMLElement>("[data-story-step]")];
+    const closingChapter = chapters.at(-1);
+    const closingCard = closingChapter?.querySelector<HTMLElement>("[data-story-card]");
+    const mobileLayout = window.matchMedia("(max-width: 759px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let active = true;
     let map: LibreMap | undefined;
@@ -104,6 +108,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     let lastProgress = Number.NaN;
     let lastWidth = 0;
     let lastHeight = 0;
+    let lastClosingMapHeight = 0;
 
     function renderFrame() {
       animationFrame = 0;
@@ -111,28 +116,37 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
       const { width, height, top } = container.getBoundingClientRect();
       if (!width || !height) return;
 
+      const mobile = mobileLayout.matches;
+      // On phones, fit the country in the portion of the map above the final card.
+      const closingMapHeight = mobile && closingChapter && closingCard
+        ? Math.max(1, Math.min(height, closingCard.offsetTop - closingChapter.offsetTop))
+        : height;
       const focus = top + height / 2 - track.getBoundingClientRect().top;
-      const centers = chapters.map(chapter => chapter.offsetTop + chapter.offsetHeight / 2);
+      const centers = chapters.map(chapter => {
+        const chapterHeight = mobile && chapter === closingChapter ? Math.min(chapter.offsetHeight, height) : chapter.offsetHeight;
+        return chapter.offsetTop + chapterHeight / 2;
+      });
       const next = centers.findIndex(center => center > focus);
       const previous = next < 0 ? centers.length - 1 : Math.max(0, next - 1);
       const fraction = next > 0 ? clamp((focus - centers[previous]) / (centers[next] - centers[previous])) : 0;
       const progress = reducedMotion.matches ? 0 : previous + fraction;
       const resized = width !== lastWidth || height !== lastHeight;
-      if (progress === lastProgress && !resized) return;
+      if (progress === lastProgress && !resized && closingMapHeight === lastClosingMapHeight) return;
       lastProgress = progress;
       lastWidth = width;
       lastHeight = height;
+      lastClosingMapHeight = closingMapHeight;
 
-      const mobile = width < 760;
+      const closingProgress = ease(clamp(progress - (chapters.length - 2)));
       const padding = {
         left: mobile ? 0 : Math.round(width * 0.32), right: 0, top: 0,
-        bottom: mobile ? Math.round(height * 0.34) : 0,
+        bottom: mobile ? Math.round(lerp(height * 0.34, height - closingMapHeight, closingProgress)) : 0,
       };
-      // Match the reference's closer horizontal framing even on shorter screens.
+      const mobileOverview = mobile ? nationalMapView(width, closingMapHeight, 512) : null;
       const closing: Scene = {
         ...opening,
-        center: closingCenter,
-        zoom: Math.log2(width * 360 / (512 * closingLongitudeSpan)),
+        center: mobileOverview ? [mobileOverview.lon, mobileOverview.lat] : closingCenter,
+        zoom: mobileOverview?.zoom ?? Math.log2(width * 360 / (512 * closingLongitudeSpan)),
       };
       const localScenes = [blackout, report, corroborated, restored];
       const scenes = [
@@ -192,6 +206,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     const observer = new ResizeObserver(scheduleFrame);
     observer.observe(container);
     observer.observe(track);
+    if (closingCard) observer.observe(closingCard);
     window.addEventListener("scroll", scheduleFrame, { passive: true });
     reducedMotion.addEventListener("change", scheduleFrame);
 
