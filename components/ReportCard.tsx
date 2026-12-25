@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { challenge } from "../lib/turnstile-client";
 import { participate } from "../lib/supabase";
 import { serviceDetails, type Report } from "../types/report";
+import ServiceIcon from "./ServiceIcon";
 
 type Action = "confirm" | "corroborate" | "author_close";
 
@@ -48,7 +49,7 @@ export default function ReportCard({
       <h3>{report.title ?? report.sector}</h3>
       {report.title && <p>Sector: {report.sector}</p>}
       <p>{report.municipality}, {report.state}</p>
-      <p>{serviceDetails[report.service].icon} {serviceDetails[report.service].label}</p>
+      <p className="report-service"><ServiceIcon service={report.service} /> {serviceDetails[report.service].label}</p>
       <p>Apertura: {report.hour}</p>
       <p><strong>Estado:</strong> {report.status === "resuelto" ? "Resuelta" : "Abierta"}</p>
       {report.status !== "resuelto" && (

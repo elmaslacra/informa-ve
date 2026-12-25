@@ -172,12 +172,9 @@
 }
 
 .stage .marker {
-  display: grid;
-  place-items: center;
+  display: block;
   inline-size: 27px;
   block-size: 27px;
-  font-size: 22px;
-  line-height: 1;
   pointer-events: none;
   opacity: 0;
   transition: none;
@@ -186,18 +183,6 @@
 .stage .largeMarker {
   inline-size: 38px;
   block-size: 38px;
-}
-
-.lightning {
-  filter: drop-shadow(0 1px 3px #fff8);
-}
-
-.lightning::before {
-  content: "";
-  width: 68%;
-  height: 95%;
-  background: #ae5805;
-  clip-path: polygon(57% 0, 7% 55%, 46% 55%, 36% 100%, 93% 36%, 53% 36%);
 }
 
 .details {

@@ -7,6 +7,7 @@ import { services, serviceDetails, type Report } from "../types/report";
 import type { Zone } from "./ZoneSearch";
 import { constrainMapCenter, nationalMapView, outsideVenezuela } from "../lib/venezuelaBoundary";
 import { caracasMapCenter, libertyMapStyle } from "../lib/mapStyle";
+import { drawServiceIcon } from "../lib/serviceIcons";
 import RasterMap from "./Map";
 
 type Location = { lat: number; lon: number };
@@ -20,7 +21,6 @@ type Props = {
 };
 
 const source = "incidencias";
-const serviceIcons = services.map((service) => serviceDetails[service].icon);
 
 function mapFeatures(reports: Report[]) {
   const groups = new Map<string, Report[]>();
@@ -45,26 +45,28 @@ function mapFeatures(reports: Report[]) {
   }));
 }
 
-function addClusterIcons(map: LibreMap) {
+function addReportIcons(map: LibreMap) {
   const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return false;
 
-  for (let mask = 1; mask < (1 << serviceIcons.length); mask += 1) {
-    const icons = serviceIcons.filter((_, index) => mask & (1 << index));
-    canvas.width = (icons.length * 22 + 14) * 2;
-    canvas.height = 68;
+  for (let mask = 1; mask < (1 << services.length); mask += 1) {
+    const icons = services.filter((_, index) => mask & (1 << index));
+    canvas.width = (icons.length * 24 + 8) * 2;
+    canvas.height = 64;
     context.scale(2, 2);
-    context.font = "17px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    icons.forEach((icon, index) => context.fillText(icon, 18 + index * 22, 18));
+    icons.forEach((service, index) => drawServiceIcon(context, service, 4 + index * 24, 4, 24, true));
     map.addImage(`cluster-services-${mask}`, context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
   }
-  canvas.width = 36;
-  canvas.height = 36;
   for (const service of services) {
-    context.clearRect(0, 0, 36, 36);
+    canvas.width = 56;
+    canvas.height = 56;
+    context.scale(2, 2);
+    drawServiceIcon(context, service, 2, 2, 24, true);
+    map.addImage(`report-service-${service}`, context.getImageData(0, 0, 56, 56), { pixelRatio: 2 });
+
+    canvas.width = 36;
+    canvas.height = 36;
     context.beginPath();
     context.arc(18, 18, 15, 0, 2 * Math.PI);
     context.fillStyle = serviceDetails[service].color;
@@ -127,7 +129,7 @@ export default function VectorMap(props: Props) {
     instance.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     instance.once("load", () => {
       clearTimeout(timer);
-      if (!addClusterIcons(instance)) {
+      if (!addReportIcons(instance)) {
         setFallback(true);
         return;
       }
@@ -160,7 +162,8 @@ export default function VectorMap(props: Props) {
         id: "report-points", source, type: "symbol",
         filter: ["!", ["has", "point_count"]],
         layout: {
-          "icon-image": ["concat", "report-point-", ["get", "service"]],
+          "icon-image": ["step", ["zoom"], ["concat", "report-service-", ["get", "service"]],
+            16, ["concat", "report-point-", ["get", "service"]]],
           "icon-offset": ["array", "number", 2, ["get", "offset"]],
           "icon-allow-overlap": true,
         },

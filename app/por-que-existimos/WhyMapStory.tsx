@@ -6,7 +6,8 @@ import type { FilterSpecification, Map as LibreMap, Marker as LibreMarker, Symbo
 import "maplibre-gl/dist/maplibre-gl.css";
 import { caracasMapCenter, libertyMapStyle } from "../../lib/mapStyle";
 import { nationalMapView, outsideVenezuela } from "../../lib/venezuelaBoundary";
-import { serviceDetails, type Service } from "../../types/report";
+import { paintServiceIcon } from "../../lib/serviceIcons";
+import type { Service } from "../../types/report";
 import styles from "./story.module.css";
 
 type Point = [number, number];
@@ -49,7 +50,6 @@ const serviceExamples: { service: Service; point: Point }[] = [
   { service: "luz", point: [-71.62, 10.65] },
   { service: "agua", point: [-68.0, 10.2] },
   { service: "aseo", point: [-64.67, 10.14] },
-  { service: "gas", point: [-63.18, 8.36] },
 ];
 
 const shadeLayer = "story-outage";
@@ -91,7 +91,7 @@ function installMobileClosingStyle(map: LibreMap) {
   map.addLayer({
     id: outlineId, source: outlineId, type: "line",
     layout: { visibility: "none", "line-join": "round" },
-    paint: { "line-color": "#405854", "line-width": 1.4 },
+    paint: { "line-color": "#55706a", "line-width": 0.9 },
   }, layers.find(layer => layer.type === "symbol")?.id);
 
   let visible = false;
@@ -112,11 +112,10 @@ function installMobileClosingStyle(map: LibreMap) {
 }
 
 function markerElement(service: Service, large = false) {
-  const element = document.createElement("span");
+  const element = document.createElement("canvas");
   element.className = styles.marker;
   if (large) element.classList.add(styles.largeMarker);
-  if (service === "luz") element.classList.add(styles.lightning);
-  else element.textContent = serviceDetails[service].icon;
+  paintServiceIcon(element, service, large ? 38 : 27, true);
   element.setAttribute("aria-hidden", "true");
   return element;
 }
