@@ -1,0 +1,240 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Feature, Polygon } from "geojson";
+import type { Map as LibreMap, Marker as LibreMarker } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { caracasMapCenter, libertyMapStyle } from "../../lib/mapStyle";
+import { nationalMapView } from "../../lib/venezuelaBoundary";
+import { serviceDetails, type Service } from "../../types/report";
+import styles from "./story.module.css";
+
+type Point = [number, number];
+type Scene = { center: Point; zoom: number; pitch: number; shade: number; report: number };
+
+// Illustrative geometry. The story neither reads nor publishes real reports.
+const affectedPoint: Point = [-66.86545, 10.49328];
+const affectedArea: Feature<Polygon> = {
+  type: "Feature",
+  properties: {},
+  geometry: {
+    type: "Polygon",
+    coordinates: [[
+      [-66.86838, 10.49502], [-66.86424, 10.49464], [-66.86418, 10.49379],
+      [-66.86248, 10.49368], [-66.8626, 10.4913], [-66.86548, 10.49139],
+      [-66.86555, 10.49226], [-66.86851, 10.49245], [-66.86838, 10.49502],
+    ]],
+  },
+};
+const opening: Scene = { center: caracasMapCenter, zoom: 12.35, pitch: 0, shade: 0, report: 0 };
+const blackout: Scene = { center: affectedPoint, zoom: 15.05, pitch: 13, shade: 0.28, report: 0 };
+const report: Scene = { ...blackout, zoom: 15.45, pitch: 16, report: 1 };
+const corroborated: Scene = { ...report, zoom: 15.65 };
+const restored: Scene = { ...corroborated, pitch: 12, shade: 0, report: 0 };
+const serviceExamples: { service: Service; point: Point }[] = [
+  { service: "luz", point: [-71.62, 10.65] },
+  { service: "agua", point: [-68.0, 10.2] },
+  { service: "aseo", point: [-64.67, 10.14] },
+  { service: "gas", point: [-63.18, 8.36] },
+];
+
+const shadeLayer = "story-outage";
+const edgeLayer = "story-outage-edge";
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+function installOutageLayer(map: LibreMap) {
+  const firstLabel = map.getStyle().layers.find(layer => layer.type === "symbol")?.id;
+  map.addSource(shadeLayer, { type: "geojson", data: affectedArea });
+  map.addLayer({
+    id: shadeLayer, source: shadeLayer, type: "fill",
+    paint: {
+      "fill-color": "#425862", "fill-opacity": 0,
+      "fill-opacity-transition": { duration: 0, delay: 0 },
+    },
+  }, firstLabel);
+  map.addLayer({
+    id: edgeLayer, source: shadeLayer, type: "line",
+    paint: {
+      "line-color": "#425862", "line-opacity": 0, "line-width": 1.5,
+      "line-opacity-transition": { duration: 0, delay: 0 },
+    },
+  }, firstLabel);
+}
+
+function markerElement(service: Service, large = false) {
+  const element = document.createElement("span");
+  element.className = styles.marker;
+  if (large) element.classList.add(styles.largeMarker);
+  if (service === "luz") element.classList.add(styles.lightning);
+  else element.textContent = serviceDetails[service].icon;
+  element.setAttribute("aria-hidden", "true");
+  return element;
+}
+
+export default function WhyMapStory({ children }: { children: ReactNode }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [mapState, setMapState] = useState<"loading" | "ready" | "unavailable">("loading");
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const track = trackRef.current;
+    if (!container || !track) return;
+
+    const chapters = [...track.querySelectorAll<HTMLElement>("[data-story-step]")];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let active = true;
+    let map: LibreMap | undefined;
+    let reportMarker: LibreMarker | undefined;
+    const serviceMarkers: LibreMarker[] = [];
+    let animationFrame = 0;
+    let ready = false;
+    let lastProgress = Number.NaN;
+    let lastWidth = 0;
+    let lastHeight = 0;
+
+    function renderFrame() {
+      animationFrame = 0;
+      if (!container || !track || !map || !ready) return;
+      const { width, height, top } = container.getBoundingClientRect();
+      if (!width || !height) return;
+
+      const focus = top + height / 2 - track.getBoundingClientRect().top;
+      const centers = chapters.map(chapter => chapter.offsetTop + chapter.offsetHeight / 2);
+      const next = centers.findIndex(center => center > focus);
+      const previous = next < 0 ? centers.length - 1 : Math.max(0, next - 1);
+      const fraction = next > 0 ? clamp((focus - centers[previous]) / (centers[next] - centers[previous])) : 0;
+      const progress = reducedMotion.matches ? 0 : previous + fraction;
+      const resized = width !== lastWidth || height !== lastHeight;
+      if (progress === lastProgress && !resized) return;
+      lastProgress = progress;
+      lastWidth = width;
+      lastHeight = height;
+
+      const mobile = width < 760;
+      const padding = {
+        left: mobile ? 0 : Math.round(width * 0.32), right: 0, top: 0,
+        bottom: mobile ? Math.round(height * 0.34) : 0,
+      };
+      const overview = nationalMapView(width - padding.left, height - padding.bottom, 512);
+      const closing: Scene = { ...opening, center: [overview.lon, overview.lat], zoom: overview.zoom };
+      const localScenes = [blackout, report, corroborated, restored];
+      const scenes = [
+        { ...opening, zoom: mobile ? 11.6 : opening.zoom },
+        ...(mobile ? localScenes.map(scene => ({ ...scene, zoom: scene.zoom - 0.3 })) : localScenes),
+        closing,
+      ];
+      const step = Math.floor(progress);
+      const current = scenes[step];
+      const following = scenes[Math.min(step + 1, scenes.length - 1)];
+      const blend = ease(progress - step);
+      const atOverview = step === scenes.length - 2;
+      // Pull back from Caracas before panning across the country.
+      const pan = atOverview ? ease(clamp((progress - step - 0.32) / 0.68)) : blend;
+
+      if (resized) map.resize();
+      map.jumpTo({
+        center: [lerp(current.center[0], following.center[0], pan), lerp(current.center[1], following.center[1], pan)],
+        zoom: lerp(current.zoom, following.zoom, blend),
+        pitch: lerp(current.pitch, following.pitch, blend),
+        padding,
+      });
+      const shade = lerp(current.shade, following.shade, blend);
+      map.setPaintProperty(shadeLayer, "fill-opacity", shade);
+      map.setPaintProperty(edgeLayer, "line-opacity", shade * 1.55);
+      reportMarker?.setOpacity(lerp(current.report, following.report, blend), 0);
+      const serviceVisibility = ease(clamp((progress - 4.82) / 0.18));
+      for (const marker of serviceMarkers) marker.setOpacity(serviceVisibility, 0);
+    }
+
+    function scheduleFrame() {
+      if (!animationFrame && ready) animationFrame = window.requestAnimationFrame(renderFrame);
+    }
+
+    function releaseMap() {
+      ready = false;
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      reportMarker?.remove();
+      for (const marker of serviceMarkers) marker.remove();
+      map?.remove();
+      map = undefined;
+    }
+
+    function showTextFallback() {
+      if (!active) return;
+      active = false;
+      setMapState("unavailable");
+      releaseMap();
+    }
+
+    const timeout = window.setTimeout(showTextFallback, 16000);
+    const observer = new ResizeObserver(scheduleFrame);
+    observer.observe(container);
+    observer.observe(track);
+    window.addEventListener("scroll", scheduleFrame, { passive: true });
+    reducedMotion.addEventListener("change", scheduleFrame);
+
+    void import("maplibre-gl").then(({ Map, Marker }) => {
+      if (!active) return;
+      try {
+        const instance = new Map({
+          container,
+          style: libertyMapStyle,
+          center: opening.center,
+          zoom: opening.zoom,
+          interactive: false,
+          attributionControl: { compact: true },
+          renderWorldCopies: false,
+          maxPitch: 18,
+          transformRequest: url => ({ url, referrerPolicy: "no-referrer" }),
+        });
+        map = instance;
+        instance.once("load", () => {
+          window.clearTimeout(timeout);
+          try {
+            installOutageLayer(instance);
+            reportMarker = new Marker({ element: markerElement("luz", true), opacity: 0, opacityWhenCovered: 0 })
+              .setLngLat(affectedPoint).addTo(instance);
+            for (const { service, point } of serviceExamples) {
+              serviceMarkers.push(new Marker({ element: markerElement(service), opacity: 0, opacityWhenCovered: 0 })
+                .setLngLat(point).addTo(instance));
+            }
+            ready = true;
+            renderFrame();
+            setMapState("ready");
+          } catch {
+            showTextFallback();
+          }
+        });
+        instance.on("webglcontextlost", showTextFallback);
+      } catch {
+        window.clearTimeout(timeout);
+        showTextFallback();
+      }
+    }).catch(() => {
+      window.clearTimeout(timeout);
+      showTextFallback();
+    });
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      observer.disconnect();
+      window.removeEventListener("scroll", scheduleFrame);
+      reducedMotion.removeEventListener("change", scheduleFrame);
+      releaseMap();
+    };
+  }, []);
+
+  return (
+    <div className={styles.story} data-map-state={mapState}>
+      <div className={styles.stage}>
+        <div ref={containerRef} className={styles.canvas} aria-label="Mapa ilustrativo de Venezuela" />
+        <span className={styles.demo}>Demostración</span>
+      </div>
+      <div ref={trackRef} className={styles.track}>{children}</div>
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { services, serviceDetails, type Report } from "../types/report";
 import type { Zone } from "./ZoneSearch";
 import { constrainMapCenter, nationalMapView, outsideVenezuela } from "../lib/venezuelaBoundary";
+import { caracasMapCenter, libertyMapStyle } from "../lib/mapStyle";
 import RasterMap from "./Map";
 
 type Location = { lat: number; lon: number };
@@ -93,8 +94,8 @@ export default function VectorMap(props: Props) {
     try {
       instance = new LibreMap({
         container: element,
-        style: "https://tiles.openfreemap.org/styles/liberty",
-        center: [-66.9036, 10.4806],
+        style: libertyMapStyle,
+        center: caracasMapCenter,
         zoom: 12,
         minZoom: overview.zoom,
         maxZoom: 22,
