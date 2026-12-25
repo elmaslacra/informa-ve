@@ -17,7 +17,6 @@ button, input, select, textarea { font: inherit; }
   height: 100dvh;
   overflow: hidden;
   --edge: 16px;
-  --surface: #fffffff7;
   --shadow: 0 1px 2px #172e320d, 0 8px 28px #172e321a;
 }
 
@@ -38,9 +37,6 @@ button, input, select, textarea { font: inherit; }
 
 .map-header, .venezuela-clock, .map-actions, .map-sheet, .map-instruction {
   position: absolute;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  border: 1px solid #22454116;
   border-radius: 16px;
 }
 
@@ -87,6 +83,7 @@ button, input, select, textarea { font: inherit; }
 .venezuela-clock b { font-size: 1.05rem; }
 
 .map-actions {
+  --primary-surface: rgb(24 89 89 / 88%);
   left: var(--edge);
   top: 87px;
   display: flex;
@@ -103,10 +100,14 @@ button, input, select, textarea { font: inherit; }
   cursor: pointer;
 }
 
+.map-shell .map-actions button:not(.map-primary) {
+  background: rgb(255 255 255 / 32%);
+}
+
 .map-shell :is(.map-primary, .report-form button[type="submit"], button[aria-pressed="true"]):not(.maplibregl-ctrl button, .maplibregl-marker) {
   color: white;
   border-color: #185959;
-  background: #185959;
+  background: var(--primary-surface, #185959);
 }
 
 .map-shell button:disabled { opacity: .55; cursor: not-allowed; }
@@ -115,7 +116,7 @@ button, input, select, textarea { font: inherit; }
   border-color: #90b0a7;
   background: #f0f7f4;
 }
-.map-shell .map-actions .map-primary:hover { background: #123f41; }
+.map-actions .map-primary:hover { --primary-surface: #123f41; }
 
 .map-shell :is(a,button,input,select,textarea):focus-visible {
   outline: 3px solid #ca7a1a;
@@ -223,16 +224,13 @@ button, input, select, textarea { font: inherit; }
 
 .zone-search input, .zone-results {
   width: 100%;
-  border: 1px solid #d5e0dc;
   border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
-.map-header, .venezuela-clock, .zone-search input {
+.map-header, .venezuela-clock, .zone-search input, .map-actions, .map-sheet, .map-instruction {
   background: rgb(255 255 255 / 68%);
   backdrop-filter: blur(12px) saturate(125%);
-  border-color: rgb(255 255 255 / 55%);
+  border: 1px solid rgb(255 255 255 / 55%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 48%), var(--shadow);
 }
 
@@ -254,6 +252,9 @@ button, input, select, textarea { font: inherit; }
 
 
 .zone-results {
+  border: 1px solid #d5e0dc;
+  background: #fffffff7;
+  box-shadow: var(--shadow);
   list-style: none;
   padding: 6px;
   margin: 5px 0 0;
