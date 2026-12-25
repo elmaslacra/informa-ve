@@ -21,7 +21,7 @@ export default function WhyPage() {
             <p className={styles.eyebrow}>La idea detrás del mapa</p>
             <h1>¿Se fue la luz solo en tu calle?</h1>
             <p>A veces esa es la primera pregunta. Desliza para ver cómo una comunidad puede responderla.</p>
-            <a className={styles.textLink} href="#quienes-somos">Conocer el proyecto <span aria-hidden="true">↓</span></a>
+            <a className={styles.textLink} href="#quienes-somos">Conocer el proyecto</a>
           </div>
         </section>
         <section id="el-corte" className={styles.chapter} data-story-step>

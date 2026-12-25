@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Feature, Polygon } from "geojson";
-import type { Map as LibreMap, Marker as LibreMarker } from "maplibre-gl";
+import type { Feature, MultiPolygon, Polygon } from "geojson";
+import type { FilterSpecification, Map as LibreMap, Marker as LibreMarker, SymbolLayerSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { caracasMapCenter, libertyMapStyle } from "../../lib/mapStyle";
-import { nationalMapView } from "../../lib/venezuelaBoundary";
+import { nationalMapView, outsideVenezuela } from "../../lib/venezuelaBoundary";
 import { serviceDetails, type Service } from "../../types/report";
 import styles from "./story.module.css";
 
@@ -36,6 +36,10 @@ const corroborationPoints: Point[] = [
 ];
 const closingCenter: Point = [-66.7, 8.75];
 const closingLongitudeSpan = 23.25;
+const venezuela: MultiPolygon = {
+  type: "MultiPolygon",
+  coordinates: outsideVenezuela.geometry.coordinates.slice(1).map(ring => [ring]),
+};
 const opening: Scene = { center: caracasMapCenter, zoom: 12.35, pitch: 0, shade: 0, report: 0 };
 const blackout: Scene = { center: affectedPoint, zoom: 15.05, pitch: 13, shade: 0.28, report: 0 };
 const report: Scene = { ...blackout, zoom: 15.45, pitch: 16, report: 1 };
@@ -73,6 +77,40 @@ function installOutageLayer(map: LibreMap) {
   }, firstLabel);
 }
 
+function installMobileClosingStyle(map: LibreMap) {
+  const layers = map.getStyle().layers;
+  const borders = layers.filter(layer => layer.type === "line" && layer["source-layer"] === "boundary");
+  // The closing view stays below street zooms, so only change the labels it can show.
+  const labels = layers.filter((layer): layer is SymbolLayerSpecification =>
+    layer.type === "symbol" && layer.layout?.["text-field"] != null && (layer.minzoom ?? 0) <= 6,
+  );
+  const insideVenezuela: FilterSpecification = ["within", venezuela];
+  const outlineId = "story-venezuela-outline";
+
+  map.addSource(outlineId, { type: "geojson", data: venezuela });
+  map.addLayer({
+    id: outlineId, source: outlineId, type: "line",
+    layout: { visibility: "none", "line-join": "round" },
+    paint: { "line-color": "#405854", "line-width": 1.4 },
+  }, layers.find(layer => layer.type === "symbol")?.id);
+
+  let visible = false;
+  return (focused: boolean) => {
+    if (focused === visible) return;
+    for (const layer of borders) {
+      map.setLayoutProperty(layer.id, "visibility", focused ? "none" : layer.layout?.visibility ?? "visible");
+    }
+    for (const layer of labels) {
+      const filter = layer.filter;
+      // Liberty's overview labels use expression filters.
+      const localFilter = filter === undefined ? insideVenezuela : ["all", filter, insideVenezuela] as FilterSpecification;
+      map.setFilter(layer.id, focused ? localFilter : filter);
+    }
+    map.setLayoutProperty(outlineId, "visibility", focused ? "visible" : "none");
+    visible = focused;
+  };
+}
+
 function markerElement(service: Service, large = false) {
   const element = document.createElement("span");
   element.className = styles.marker;
@@ -100,6 +138,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let active = true;
     let map: LibreMap | undefined;
+    let focusOnVenezuela: ((focused: boolean) => void) | undefined;
     let reportMarker: LibreMarker | undefined;
     const corroborationMarkers: LibreMarker[] = [];
     const serviceMarkers: LibreMarker[] = [];
@@ -138,6 +177,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
       lastClosingMapHeight = closingMapHeight;
 
       const closingProgress = ease(clamp(progress - (chapters.length - 2)));
+      focusOnVenezuela?.(mobile && closingProgress >= 0.97);
       const padding = {
         left: mobile ? 0 : Math.round(width * 0.32), right: 0, top: 0,
         bottom: mobile ? Math.round(lerp(height * 0.34, height - closingMapHeight, closingProgress)) : 0,
@@ -228,6 +268,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
         instance.once("load", () => {
           window.clearTimeout(timeout);
           try {
+            focusOnVenezuela = installMobileClosingStyle(instance);
             installOutageLayer(instance);
             function mountMarker(service: Service, point: Point, large = false) {
               return new Marker({ element: markerElement(service, large), opacity: 0, opacityWhenCovered: 0 })
