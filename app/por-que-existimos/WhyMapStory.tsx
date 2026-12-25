@@ -323,7 +323,6 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     <div className={styles.story} data-map-state={mapState}>
       <div className={styles.stage}>
         <div ref={containerRef} className={styles.canvas} aria-label="Mapa ilustrativo de Venezuela" />
-        <span className={styles.demo}>Demostración</span>
       </div>
       <div ref={trackRef} className={styles.track}>{children}</div>
     </div>

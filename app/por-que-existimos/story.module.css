@@ -90,21 +90,6 @@
     linear-gradient(90deg, var(--map-paper) 4%, var(--map-haze) 32%, var(--map-glow) 45%, transparent 66%);
 }
 
-.demo {
-  position: absolute;
-  top: 16px;
-  right: var(--gutter);
-  z-index: 2;
-  padding: 6px 10px;
-  border: 1px solid #143b3c1a;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--map-paper) 90%, transparent);
-  color: color-mix(in srgb, #374e4b, #e1efeb var(--night, 0%));
-  font-size: .72rem;
-  font-weight: 620;
-  pointer-events: none;
-}
-
 .track {
   position: relative;
   z-index: 2;
