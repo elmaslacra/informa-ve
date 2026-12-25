@@ -5,7 +5,6 @@ import type { Feature, Polygon } from "geojson";
 import type { Map as LibreMap, Marker as LibreMarker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { caracasMapCenter, libertyMapStyle } from "../../lib/mapStyle";
-import { nationalMapView } from "../../lib/venezuelaBoundary";
 import { serviceDetails, type Service } from "../../types/report";
 import styles from "./story.module.css";
 
@@ -14,18 +13,28 @@ type Scene = { center: Point; zoom: number; pitch: number; shade: number; report
 
 // Illustrative geometry. The story neither reads nor publishes real reports.
 const affectedPoint: Point = [-66.86545, 10.49328];
+const radiusInLatitude = 0.0025;
+const radiusInLongitude = radiusInLatitude / Math.cos(affectedPoint[1] * Math.PI / 180);
+const circleRing: Point[] = Array.from({ length: 64 }, (_, index) => {
+  const angle = 2 * Math.PI * index / 64;
+  return [
+    affectedPoint[0] + Math.cos(angle) * radiusInLongitude,
+    affectedPoint[1] + Math.sin(angle) * radiusInLatitude,
+  ];
+});
 const affectedArea: Feature<Polygon> = {
   type: "Feature",
   properties: {},
   geometry: {
     type: "Polygon",
-    coordinates: [[
-      [-66.86838, 10.49502], [-66.86424, 10.49464], [-66.86418, 10.49379],
-      [-66.86248, 10.49368], [-66.8626, 10.4913], [-66.86548, 10.49139],
-      [-66.86555, 10.49226], [-66.86851, 10.49245], [-66.86838, 10.49502],
-    ]],
+    coordinates: [[...circleRing, circleRing[0]]],
   },
 };
+const corroborationPoints: Point[] = [
+  [-66.86656, 10.49413], [-66.86435, 10.49422], [-66.86501, 10.49204],
+];
+const closingCenter: Point = [-66.7, 8.75];
+const closingLongitudeSpan = 23.25;
 const opening: Scene = { center: caracasMapCenter, zoom: 12.35, pitch: 0, shade: 0, report: 0 };
 const blackout: Scene = { center: affectedPoint, zoom: 15.05, pitch: 13, shade: 0.28, report: 0 };
 const report: Scene = { ...blackout, zoom: 15.45, pitch: 16, report: 1 };
@@ -88,6 +97,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     let active = true;
     let map: LibreMap | undefined;
     let reportMarker: LibreMarker | undefined;
+    const corroborationMarkers: LibreMarker[] = [];
     const serviceMarkers: LibreMarker[] = [];
     let animationFrame = 0;
     let ready = false;
@@ -118,8 +128,12 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
         left: mobile ? 0 : Math.round(width * 0.32), right: 0, top: 0,
         bottom: mobile ? Math.round(height * 0.34) : 0,
       };
-      const overview = nationalMapView(width - padding.left, height - padding.bottom, 512);
-      const closing: Scene = { ...opening, center: [overview.lon, overview.lat], zoom: overview.zoom };
+      // Match the reference's closer horizontal framing even on shorter screens.
+      const closing: Scene = {
+        ...opening,
+        center: closingCenter,
+        zoom: Math.log2(width * 360 / (512 * closingLongitudeSpan)),
+      };
       const localScenes = [blackout, report, corroborated, restored];
       const scenes = [
         { ...opening, zoom: mobile ? 11.6 : opening.zoom },
@@ -145,6 +159,11 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
       map.setPaintProperty(shadeLayer, "fill-opacity", shade);
       map.setPaintProperty(edgeLayer, "line-opacity", shade * 1.55);
       reportMarker?.setOpacity(lerp(current.report, following.report, blend), 0);
+      const corroborationFade = 1 - ease(clamp((progress - 3.28) / 0.72));
+      corroborationMarkers.forEach((marker, index) => {
+        const reveal = ease(clamp((progress - 2.45 - index * 0.15) / 0.22));
+        marker.setOpacity(reveal * corroborationFade, 0);
+      });
       const serviceVisibility = ease(clamp((progress - 4.82) / 0.18));
       for (const marker of serviceMarkers) marker.setOpacity(serviceVisibility, 0);
     }
@@ -157,7 +176,7 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
       ready = false;
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
       reportMarker?.remove();
-      for (const marker of serviceMarkers) marker.remove();
+      for (const marker of [...corroborationMarkers, ...serviceMarkers]) marker.remove();
       map?.remove();
       map = undefined;
     }
@@ -195,11 +214,16 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
           window.clearTimeout(timeout);
           try {
             installOutageLayer(instance);
-            reportMarker = new Marker({ element: markerElement("luz", true), opacity: 0, opacityWhenCovered: 0 })
-              .setLngLat(affectedPoint).addTo(instance);
+            function mountMarker(service: Service, point: Point, large = false) {
+              return new Marker({ element: markerElement(service, large), opacity: 0, opacityWhenCovered: 0 })
+                .setLngLat(point).addTo(instance);
+            }
+            reportMarker = mountMarker("luz", affectedPoint, true);
+            for (const point of corroborationPoints) {
+              corroborationMarkers.push(mountMarker("luz", point));
+            }
             for (const { service, point } of serviceExamples) {
-              serviceMarkers.push(new Marker({ element: markerElement(service), opacity: 0, opacityWhenCovered: 0 })
-                .setLngLat(point).addTo(instance));
+              serviceMarkers.push(mountMarker(service, point));
             }
             ready = true;
             renderFrame();
