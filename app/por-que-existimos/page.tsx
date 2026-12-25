@@ -4,7 +4,7 @@ import WhyMapStory from "./WhyMapStory";
 import styles from "./story.module.css";
 
 export const metadata: Metadata = {
-  title: "Por qué existimos · Informa VE",
+  title: "La idea detrás del mapa · Informa VE",
   description: "Cómo las comunidades de Venezuela reportan fallas en sus servicios y comparten lo que ocurre en su zona.",
 };
 
@@ -18,10 +18,10 @@ export default function WhyPage() {
       <WhyMapStory>
         <section className={styles.chapter} data-story-step>
           <div className={`${styles.card} ${styles.hero}`}>
-            <p className={styles.eyebrow}>Por qué existimos</p>
+            <p className={styles.eyebrow}>La idea detrás del mapa</p>
             <h1>¿Se fue la luz solo en tu calle?</h1>
             <p>A veces esa es la primera pregunta. Desliza para ver cómo una comunidad puede responderla.</p>
-            <a className={styles.textLink} href="#quienes-somos">Ir a quiénes somos <span aria-hidden="true">↓</span></a>
+            <a className={styles.textLink} href="#quienes-somos">Conocer el proyecto <span aria-hidden="true">↓</span></a>
           </div>
         </section>
         <section id="el-corte" className={styles.chapter} data-story-step>
@@ -50,7 +50,7 @@ export default function WhyPage() {
         </section>
         <section id="quienes-somos" className={`${styles.chapter} ${styles.closingChapter}`} data-story-step>
           <div className={`${styles.card} ${styles.hero}`} data-story-card>
-            <p className={styles.eyebrow}>Quiénes somos</p>
+            <p className={styles.eyebrow}>Un proyecto ciudadano</p>
             <h2>Para darte voz, no necesitamos saber tu nombre.</h2>
             <p>Informa VE es un proyecto ciudadano independiente. Cualquier comunidad de Venezuela puede informar sobre electricidad, agua, aseo urbano y gas, sea cual sea su ideología política.</p>
             <Link href="/" className={styles.primary}>Abrir el mapa en vivo <span aria-hidden="true">↗</span></Link>

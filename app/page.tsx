@@ -112,7 +112,7 @@ export default function Home() {
 
       <header className="map-header">
         <h1>Informa VE</h1>
-        <p><Link href="/por-que-existimos" prefetch={false}>Por qué existimos</Link></p>
+        <p><Link href="/por-que-existimos" prefetch={false}>La idea detrás del mapa</Link></p>
       </header>
       <VenezuelaClock />
       <ZoneSearch reports={activeReports} center={mapCenter} onSelect={setZone} />
