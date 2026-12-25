@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Feature, MultiPolygon, Polygon } from "geojson";
-import type { FilterSpecification, Map as LibreMap, Marker as LibreMarker, SymbolLayerSpecification } from "maplibre-gl";
+import type { FilterSpecification, Map as LibreMap, Marker as LibreMarker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { caracasMapCenter, libertyMapStyle } from "../../lib/mapStyle";
 import { nationalMapView, outsideVenezuela } from "../../lib/venezuelaBoundary";
@@ -37,8 +37,6 @@ const corroborationPoints: Point[] = [
 ];
 const closingCenter: Point = [-66.7, 8.75];
 const closingLongitudeSpan = 23.25;
-const closingServicesCenter: Point = [-66.5, 7.2];
-const closingServices: Service[] = ["luz", "agua", "aseo"];
 const venezuela: MultiPolygon = {
   type: "MultiPolygon",
   coordinates: outsideVenezuela.geometry.coordinates.slice(1).map(ring => [ring]),
@@ -76,10 +74,8 @@ function installOutageLayer(map: LibreMap) {
 
 function installMobileClosingStyle(map: LibreMap) {
   const layers = map.getStyle().layers;
-  const borders = layers.filter(layer => layer.type === "line" && layer["source-layer"] === "boundary");
-  // The closing view stays below street zooms, so only change the labels it can show.
-  const labels = layers.filter((layer): layer is SymbolLayerSpecification =>
-    layer.type === "symbol" && layer.layout?.["text-field"] != null && (layer.minzoom ?? 0) <= 6,
+  const overviewLayers = layers.filter(layer =>
+    layer.type === "symbol" || (layer.type === "line" && layer["source-layer"] === "boundary"),
   );
   const insideVenezuela: FilterSpecification = ["within", venezuela];
   const outlineId = "story-venezuela-outline";
@@ -94,17 +90,14 @@ function installMobileClosingStyle(map: LibreMap) {
   let visible = false;
   return (focused: boolean) => {
     if (focused === visible) return;
-    for (const layer of borders) {
-      map.setLayoutProperty(layer.id, "visibility", focused ? "none" : layer.layout?.visibility ?? "visible");
-    }
-    for (const layer of labels) {
-      const filter = layer.filter;
-      // Liberty's overview labels use expression filters.
-      const localFilter = filter === undefined ? insideVenezuela : ["all", filter, insideVenezuela] as FilterSpecification;
-      map.setFilter(layer.id, focused ? localFilter : filter);
-      if (layer.id.startsWith("label_country_")) {
-        // Keep the country name clear of the row of icons on short screens.
-        map.setPaintProperty(layer.id, "text-translate", focused ? [0, -13] : layer.paint?.["text-translate"]);
+    for (const layer of overviewLayers) {
+      if (layer.type === "symbol" && layer.id.startsWith("label_country_")) {
+        const filter = layer.filter;
+        // Liberty's country layers use expression filters.
+        const localFilter = filter === undefined ? insideVenezuela : ["all", filter, insideVenezuela] as FilterSpecification;
+        map.setFilter(layer.id, focused ? localFilter : filter);
+      } else {
+        map.setLayoutProperty(layer.id, "visibility", focused ? "none" : layer.layout?.visibility ?? "visible");
       }
     }
     map.setLayoutProperty(outlineId, "visibility", focused ? "visible" : "none");
@@ -141,7 +134,6 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
     let map: LibreMap | undefined;
     let focusOnVenezuela: ((focused: boolean) => void) | undefined;
     let reportMarker: LibreMarker | undefined;
-    let closingMarker: LibreMarker | undefined;
     const corroborationMarkers: LibreMarker[] = [];
     let animationFrame = 0;
     let ready = false;
@@ -239,7 +231,6 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
         const reveal = ease(clamp((progress - 2.45 - index * 0.15) / 0.22));
         marker.setOpacity(reveal * corroborationFade, 0);
       });
-      closingMarker?.setOpacity(ease(clamp((progress - 4.82) / 0.18)), 0);
     }
 
     function scheduleFrame() {
@@ -251,7 +242,6 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
       page?.classList.remove(styles.night);
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
       reportMarker?.remove();
-      closingMarker?.remove();
       for (const marker of corroborationMarkers) marker.remove();
       map?.remove();
       map = undefined;
@@ -302,13 +292,6 @@ export default function WhyMapStory({ children }: { children: ReactNode }) {
             for (const point of corroborationPoints) {
               corroborationMarkers.push(mountMarker("luz", point));
             }
-            // Anchor the entire row inland so its center stays on Venezuela as the map fits the screen.
-            const element = document.createElement("div");
-            element.className = styles.closingMarkers;
-            element.setAttribute("aria-hidden", "true");
-            element.append(...closingServices.map(service => serviceCanvas(service, 42)));
-            closingMarker = new Marker({ element, opacity: 0, opacityWhenCovered: 0 })
-              .setLngLat(closingServicesCenter).addTo(instance);
             ready = true;
             renderFrame();
             setMapState("ready");

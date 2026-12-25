@@ -209,20 +209,6 @@
   block-size: 38px;
 }
 
-.stage .closingMarkers {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 4vw, 46px);
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0;
-}
-
-.closingMarkers canvas {
-  inline-size: clamp(29px, 8vw, 42px);
-  block-size: clamp(29px, 8vw, 42px);
-}
-
 .details {
   max-width: 1320px;
   margin: auto;
