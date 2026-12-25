@@ -172,9 +172,6 @@ button, input, select, textarea { font: inherit; }
 .report-form textarea { min-height: 64px; resize: vertical; }
 .report-form input[readonly] { background: #f0f5f3; color: #355152; }
 .report-form p { margin: 0 0 4px; }
-.report-form .report-draft-review { display: flex; align-items: flex-start; gap: 8px; }
-.report-form input[type="checkbox"] { width: auto; margin-top: 4px; }
-.continuity-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .report-participation { display: grid; gap: 12px; }
 .report-participation > .report-form p { margin: 0; }
 

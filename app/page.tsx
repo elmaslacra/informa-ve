@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchReports } from "../lib/supabase";
-import { discardDraft, readDraft, removeSavedConsultation, type Draft } from "../lib/continuity";
+import { removeSavedConsultation } from "../lib/continuity";
 
 import ReportForm from "../components/ReportForm";
 import ReportCard from "../components/ReportCard";
@@ -37,8 +37,6 @@ export default function Home() {
   const [mapCenter, setMapCenter] = useState<Location>({ lat: 10.4806, lon: -66.9036 });
   const [zone, setZone] = useState<Zone | null>(null);
   const [location, setLocation] = useState<Location | null>(null);
-  const [storedDraft, setStoredDraft] = useState<Draft | null>(null);
-  const [resumedDraft, setResumedDraft] = useState<Draft>();
   useEffect(() => {
     const controller = new AbortController();
     removeSavedConsultation();
@@ -81,15 +79,7 @@ export default function Home() {
 
   function startReport() {
     setLocation(null);
-    setResumedDraft(undefined);
-    setStoredDraft(readDraft());
     setPanel("new");
-  }
-
-  function resumeReport(draft: Draft) {
-    setResumedDraft(draft);
-    setLocation(draft.location);
-    setZone({ ...draft.location, name: "Punto del borrador", state: "Venezuela", municipality: "", zoom: 14 });
   }
 
   const activeReports = reports.filter((report) => report.status !== "resuelto");
@@ -133,15 +123,9 @@ export default function Home() {
             <button type="button" aria-label="Cerrar panel" onClick={() => setPanel(null)}>×</button>
           </div>
           {choosingLocation && <p>Toca el lugar afectado en el mapa.</p>}
-          {choosingLocation && storedDraft && (
-            <div className="continuity-actions">
-              <button type="button" onClick={() => resumeReport(storedDraft)}>Continuar borrador</button>
-              <button type="button" onClick={() => { discardDraft(storedDraft); setStoredDraft(readDraft()); }}>Borrar borrador</button>
-            </div>
-          )}
           {panel === "submitted" && <p role="status">Tu reporte quedó pendiente de revisión.</p>}
           {panel === "new" && location && (
-            <ReportForm location={location} initialDraft={resumedDraft} onSubmit={addReport} />
+            <ReportForm location={location} onSubmit={addReport} />
           )}
           {panel === "reports" && (
             <>
