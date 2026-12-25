@@ -19,7 +19,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid #143b3c18;
   background: #f7f7eff2;
 }
 
@@ -29,10 +28,7 @@
   text-decoration: none;
 }
 
-.night .topbar {
-  border-bottom-color: #e7f2ef29;
-  background: #102b2df5;
-}
+.night .topbar { background: #102b2df5; }
 .night :is(.brand, .back) { color: #f5faf2; }
 
 .brand {
@@ -266,6 +262,8 @@
 
 @media (max-width: 759px) {
   .page { --bar-height: 54px; }
+  .topbar { border-bottom: 1px solid #143b3c18; }
+  .night .topbar { border-bottom-color: #e7f2ef29; }
   .chapter {
     align-content: end;
     justify-items: stretch;
